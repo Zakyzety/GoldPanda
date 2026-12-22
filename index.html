@@ -1,13 +1,12 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Минимаркет</title>
+<title>GoldPanda</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
 body{background:#f4f4f2;color:#141414;max-width:520px;margin:auto;padding:12px 12px 100px}
-#q{width:100%;padding:16px;font-size:17px;border:2px solid #e8651a;border-radius:20px;background:#fff;color:#141414}
-.banner{margin:12px 0;border-radius:18px;padding:24px 18px;color:#fff;background:linear-gradient(120deg,#e8651a,#f6a800);display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:800;min-height:140px}
-.banner b{font-size:56px}.banner img{width:100%}
+#q{width:100%;padding:16px;font-size:17px;border:2px solid #e89a00;border-radius:20px;background:#fff;color:#141414}
+.banner{margin:12px 0;border-radius:18px;overflow:hidden}.banner img{display:block;width:100%}
 h2{margin:16px 0 12px;font-size:22px}
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
 .items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -16,16 +15,17 @@ button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px}
 .pic img{width:100%;height:100%;object-fit:cover}
 .cats button{font-size:12px;font-weight:600;align-self:start}
 .card{background:#fff;border-radius:18px;padding:10px;text-align:center}
-.card .pic{background:#fff3e8;border-radius:14px;font-size:70px}
-.main{display:block;width:100%;background:#d64524;color:#fff;border-radius:12px;padding:12px;margin-top:8px;font-weight:700}
+.card .pic{background:#fff5da;border-radius:14px;font-size:70px}
+.main{display:block;width:100%;background:#3a2522;color:#fff;border-radius:12px;padding:12px;margin-top:8px;font-weight:700}
 .row{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .row button{width:34px;height:34px;background:#f1f1ef;border-radius:10px;font-size:18px}
 input.f{width:100%;padding:14px;margin-top:8px;border:1px solid #ccc;border-radius:12px;font-size:16px}
 nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;max-width:500px;margin:auto;display:flex;justify-content:space-around;background:#fff;border-radius:40px;padding:8px;box-shadow:0 4px 20px #0002}
 nav button{padding:8px 14px;border-radius:30px;font-size:22px}
-nav .on{background:#ffead9}
+nav .on{background:#ffe7b0}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:22px}header img{width:48px;border-radius:50%}
 </style></head><body>
-<input id="q"><main id="app"></main><nav id="nav"></nav>
+<header><img src="logo.jpg" alt=""><b>GoldPanda</b></header><input id="q"><main id="app"></main><nav id="nav"></nav>
 <script>
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 // Чтобы поставить фото: img:"images/milk.jpg"
@@ -41,7 +41,7 @@ function draw(){
   const s=q.value.trim().toLowerCase(); q.placeholder=t("🔍 Поиск продуктов…","🔍 Search products…");
   let h;
   if(s) h=cards(P.filter(p=>p[lang].toLowerCase().includes(s)));
-  else if(view=="home") h=`<div class="banner"><span>${t("Продукты с доставкой","Groceries delivered")}</span><b>🛵</b></div><h2>${t("Покупки по категориям","Shop by category")}</h2>${cats()}`;
+  else if(view=="home") h=`<div class="banner"><img src="banner.jpg" alt="GoldPanda"></div><h2>${t("Покупки по категориям","Shop by category")}</h2>${cats()}`;
   else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
   else{const l=P.filter(p=>cart[p.id]); h=`<h2>${t("Корзина","Cart")}</h2>`+(l.length?l.map(p=>`<div class="row"><span>${p[lang]}<br><b>$${(p.price*cart[p.id]).toFixed(2)}</b></span><span><button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button></span></div>`).join("")+`<input class="f" id="addr" placeholder="${t("Адрес доставки","Delivery address")}"><input class="f" id="tel" type="tel" placeholder="${t("Телефон","Phone")}"><button class="main" id="order">${t("Заказать","Order")}: $${sum().toFixed(2)}</button>`:`<p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`)}
   const old=[window.addr?.value,window.tel?.value];
