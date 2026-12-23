@@ -49,9 +49,18 @@ const RATE=4000;
 const riel=usd=>Math.round(usd*RATE).toLocaleString('ru-RU')+' ៛';
 const FLAG={ru:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.7h30v13.3H0z"/><path fill="#d52b1e" d="M0 13.3h30V20H0z"/></svg>',en:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6.6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/></svg>'};
 const sum=()=>P.reduce((s,p)=>s+p.price*(cart[p.id]||0),0);
-const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><div>${riel(p.price)}</div>${KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
+const soldOut=id=>STOCK[id]<=0||(KG[id]&&STOCK[id]<KG[id][0]);
+const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><div>${riel(p.price)}</div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
 const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}"><div class="pic">${c[1]}<img src="images/categories/${c[0]}.jpg" alt="" onerror="this.remove()"></div>${t(c[2],c[3])}</button>`).join("")}</div>`;
+const STOCK={};
+fetch("products.json?"+Date.now()).then(r=>r.json()).then(db=>{
+  P.length=0; for(const k in KG)delete KG[k];
+  for(const [id,p] of Object.entries(db)){
+    P.push({id,cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
+    STOCK[id]=p.stock; if(p.kg)KG[id]=p.kg}
+  draw()}).catch(()=>{});
 function draw(){
+  for(const k in cart){if(cart[k]>STOCK[k])cart[k]=STOCK[k]; if(cart[k]<=0||!P.some(p=>p.id==k))delete cart[k]}
   const s=q.value.trim().toLowerCase(); q.placeholder=t("🔍 Поиск продуктов…","🔍 Search products…");
   let h;
   if(s) h=cards(P.filter(p=>p[lang].toLowerCase().includes(s)));

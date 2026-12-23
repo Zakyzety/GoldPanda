@@ -1,0 +1,209 @@
+{
+ "tomato": {
+  "cat": "veg",
+  "ru": "Помидоры",
+  "en": "Tomatoes",
+  "price": 1.2,
+  "stock": 100,
+  "kg": [
+   0.3,
+   10
+  ]
+ },
+ "mango": {
+  "cat": "fruit",
+  "ru": "Манго",
+  "en": "Mango",
+  "price": 1.5,
+  "stock": 100,
+  "kg": [
+   0.5,
+   10
+  ]
+ },
+ "milk": {
+  "cat": "dairy",
+  "ru": "Молоко 1 л",
+  "en": "Milk 1 L",
+  "price": 2.2,
+  "stock": 100,
+  "kg": null
+ },
+ "loaf": {
+  "cat": "bread",
+  "ru": "Хлеб белый",
+  "en": "White bread",
+  "price": 1.0,
+  "stock": 100,
+  "kg": null
+ },
+ "chicken": {
+  "cat": "meat",
+  "ru": "Курица",
+  "en": "Chicken",
+  "price": 3.8,
+  "stock": 100,
+  "kg": [
+   0.5,
+   5
+  ]
+ },
+ "salami": {
+  "cat": "sausage",
+  "ru": "Колбаса 300 г",
+  "en": "Sausage 300 g",
+  "price": 3.5,
+  "stock": 100,
+  "kg": null
+ },
+ "salmon": {
+  "cat": "fish",
+  "ru": "Лосось 300 г",
+  "en": "Salmon 300 g",
+  "price": 6.5,
+  "stock": 100,
+  "kg": null
+ },
+ "sugar": {
+  "cat": "grocery",
+  "ru": "Сахар",
+  "en": "Sugar",
+  "price": 1.1,
+  "stock": 100,
+  "kg": [
+   0.5,
+   10
+  ]
+ },
+ "rice": {
+  "cat": "grain",
+  "ru": "Рис",
+  "en": "Rice",
+  "price": 1.5,
+  "stock": 100,
+  "kg": [
+   0.5,
+   20
+  ]
+ },
+ "pepper": {
+  "cat": "spice",
+  "ru": "Перец молотый 50 г",
+  "en": "Ground pepper 50 g",
+  "price": 1.3,
+  "stock": 100,
+  "kg": null
+ },
+ "ketchup": {
+  "cat": "sauce",
+  "ru": "Кетчуп 500 г",
+  "en": "Ketchup 500 g",
+  "price": 2.0,
+  "stock": 100,
+  "kg": null
+ },
+ "honey": {
+  "cat": "jam",
+  "ru": "Мед 500 г",
+  "en": "Honey 500 g",
+  "price": 5.0,
+  "stock": 100,
+  "kg": null
+ },
+ "choco": {
+  "cat": "sweets",
+  "ru": "Шоколад 100 г",
+  "en": "Chocolate 100 g",
+  "price": 1.7,
+  "stock": 100,
+  "kg": null
+ },
+ "tuna": {
+  "cat": "can",
+  "ru": "Тунец",
+  "en": "Tuna",
+  "price": 1.9,
+  "stock": 100,
+  "kg": null
+ },
+ "cucumber": {
+  "cat": "pickle",
+  "ru": "Огурцы соленые 500 г",
+  "en": "Pickled cucumbers 500 g",
+  "price": 2.5,
+  "stock": 100,
+  "kg": null
+ },
+ "cashew": {
+  "cat": "nuts",
+  "ru": "Кешью 200 г",
+  "en": "Cashews 200 g",
+  "price": 3.2,
+  "stock": 100,
+  "kg": null
+ },
+ "wafer": {
+  "cat": "snack",
+  "ru": "Вафли",
+  "en": "Wafers",
+  "price": 1.4,
+  "stock": 100,
+  "kg": null
+ },
+ "coffee": {
+  "cat": "tea",
+  "ru": "Кофе 250 г",
+  "en": "Coffee 250 g",
+  "price": 4.5,
+  "stock": 100,
+  "kg": null
+ },
+ "water": {
+  "cat": "drink",
+  "ru": "Вода 1,5 л",
+  "en": "Water 1.5 L",
+  "price": 0.6,
+  "stock": 100,
+  "kg": null
+ },
+ "dumpling": {
+  "cat": "frozen",
+  "ru": "Пельмени 500 г",
+  "en": "Dumplings 500 g",
+  "price": 3.9,
+  "stock": 100,
+  "kg": null
+ },
+ "borsch": {
+  "cat": "ready",
+  "ru": "Борщ, порция",
+  "en": "Borscht, portion",
+  "price": 3.0,
+  "stock": 100,
+  "kg": null
+ },
+ "paper": {
+  "cat": "home",
+  "ru": "Туалетная бумага, 4 шт",
+  "en": "Toilet paper, 4 rolls",
+  "price": 1.8,
+  "stock": 100,
+  "kg": null
+ },
+ "cookie": {
+  "cat": "fortea",
+  "ru": "Печенье 300 г",
+  "en": "Cookies 300 g",
+  "price": 1.6,
+  "stock": 100,
+  "kg": null
+ },
+ "pretzel": {
+  "cat": "forbeer",
+  "ru": "Соленые крендельки",
+  "en": "Salted pretzels",
+  "price": 1.5,
+  "stock": 100,
+  "kg": null
+ }
+}
