@@ -59,35 +59,45 @@ let HISTORY=[];
 try{const m=location.hash.match(/[#&]h=([\w-]+)/);
   if(m)HISTORY=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))))}catch(e){}
 const safe=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const profile=()=>`<h2>${t("Профиль","Profile")}</h2><div class="row"><span><b>${safe(user?.first_name||"")}</b><br>ID: ${user?"GP-"+user.id:t("откройте через Telegram","open in Telegram")}</span></div><h2>${t("История покупок","Order history")}</h2>`+
+const profile=()=>`<h2>${t("Профиль","Profile")}</h2><div class="row"><span><b>${safe(form.name||user?.first_name||"")}</b><br>ID: ${user?"GP-"+user.id:t("откройте через Telegram","open in Telegram")}</span></div>${fields()}<button class="main" id="keep">${t("Сохранить","Save")}</button><h2>${t("История покупок","Order history")}</h2>`+
   (HISTORY.map(o=>`<div class="row"><span>${new Date(o.d).toLocaleDateString(lang)} · <b>$${o.s.toFixed(2)}</b><br>${safe(o.i)}</span></div>`).join("")||`<p>${t("Покупок пока нет","No orders yet")}</p>`);
 fetch("products.json?"+Date.now()).then(r=>r.json()).then(db=>{
   P.length=0; for(const k in KG)delete KG[k];
   for(const [id,p] of Object.entries(db)){
     P.push({id,cats:p.cats||[],cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
     STOCK[id]=p.stock; if(p.kg)KG[id]=p.kg}
-  draw()}).catch(()=>{});
+  loaded=true; draw()}).catch(()=>{});
+// сохранение корзины и данных покупателя на телефоне
+let loaded=false;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+cart=load("gp_cart");
+const form={name:"",phone:"",address:"",...load("gp_profile")};
+let pay="qr";
+const inp=(f,ru,en,type="text")=>`<input class="f" data-f="${f}" type="${type}" placeholder="${t(ru,en)}" value="${safe(form[f]).replace(/"/g,"&quot;")}">`;
+const fields=()=>inp("name","Имя *","Name *")+inp("phone","Телефон *","Phone *","tel")+inp("address","Адрес доставки *","Delivery address *");
 function draw(){
-  for(const k in cart){if(cart[k]>STOCK[k])cart[k]=STOCK[k]; if(cart[k]<=0||!P.some(p=>p.id==k))delete cart[k]}
+  if(loaded)for(const k in cart){if(cart[k]>STOCK[k])cart[k]=STOCK[k]; if(cart[k]<=0||!P.some(p=>p.id==k))delete cart[k]}
   const s=q.value.trim().toLowerCase(); q.placeholder=t("🔍 Поиск продуктов…","🔍 Search products…");
   let h;
   if(s) h=cards(P.filter(p=>p[lang].toLowerCase().includes(s)));
   else if(view=="home") h=`<div class="banner"><img src="images/menu/banner.jpg" alt="GoldPanda"></div><h2>${t("Покупки по категориям","Shop by category")}</h2>${cats()}`;
   else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat||(p.cats||[]).includes(cat)))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
   else if(view=="profile") h=profile();
-  else{const l=P.filter(p=>cart[p.id]); h=`<h2>${t("Корзина","Cart")}</h2>`+(l.length?l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b> · ${riel(p.price*cart[p.id])}</span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("кг","kg")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+`<input class="f" id="addr" placeholder="${t("Адрес доставки","Delivery address")}"><input class="f" id="tel" type="tel" placeholder="${t("Телефон","Phone")}"><button class="main" id="order">${t("Заказать","Order")}: $${sum().toFixed(2)} · ${riel(sum())}</button>`:`<p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`)}
-  const old=[window.addr?.value,window.tel?.value];
+  else{const l=P.filter(p=>cart[p.id]); h=`<h2>${t("Корзина","Cart")}</h2>`+(l.length?l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b> · ${riel(p.price*cart[p.id])}</span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("кг","kg")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+`${fields()}${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,l])=>`<label class="row"><span>${l}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<button class="main" id="order">${t("Заказать","Order")}: $${sum().toFixed(2)} · ${riel(sum())}</button>`:`<p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`)}
   app.innerHTML=h;
-  if(window.addr){addr.value=old[0]||"";tel.value=old[1]||""}
+  store("gp_cart",cart);
   const n=Object.entries(cart).reduce((a,[k,v])=>a+(KG[k]?1:v),0);
   nav.innerHTML=[["home","🏠"],["catalog","🗂️"],["cart","🛒"+(n?`<sup class="badge">${n}</sup>`:"")],["profile","👤"]].map(([v,i])=>`<button data-view="${v}" class="${view==v?"on":""}">${i}</button>`).join("")+`<button id="lang"><span class="${lang=="ru"?"sel":""}">${FLAG.ru}</span> / <span class="${lang=="en"?"sel":""}">${FLAG.en}</span></button>`;
 }
 q.oninput=draw;
 // вес, изменённый прямо в корзине
 document.oninput=e=>{const i=e.target,id=i.dataset?.w;
+  if(i.dataset?.f){form[i.dataset.f]=i.value;return}
+  if(i.name=="pay"){pay=i.value;return}
   if(!id||!i.classList.contains("row-kg"))return;
   const v=num(i.value),ok=fits(id,v); document.getElementById("h-"+id).style.color=ok?"":"#e02424";
-  if(!ok)return; cart[id]=v; const c=P.find(p=>p.id==id).price*v;
+  if(!ok)return; cart[id]=v; store("gp_cart",cart); const c=P.find(p=>p.id==id).price*v;
   document.getElementById("s-"+id).textContent="$"+c.toFixed(2);
   order.textContent=t("Заказать","Order")+": $"+sum().toFixed(2)+" · "+riel(sum())};
 document.onclick=e=>{
@@ -101,10 +111,12 @@ document.onclick=e=>{
     cart[d.kg]=v}
   else if(d.sub){if(--cart[d.sub]<=0)delete cart[d.sub]}
   else if(b.id=="lang"){lang=t("en","ru");document.documentElement.lang=lang}
+  else if(b.id=="keep"){store("gp_profile",form);b.textContent=t("Сохранено ✓","Saved ✓");return}
   else if(b.id=="order"){
     if([...document.querySelectorAll(".row-kg")].some(i=>!fits(i.dataset.w,num(i.value))))return;
-    if(!addr.value.trim()||!tel.value.trim()){addr.placeholder=t("Напишите адрес","Enter address");tel.placeholder=t("Напишите телефон","Enter phone");return}
-    if(tg?.initData!==undefined&&tg.platform!="unknown")tg.sendData(JSON.stringify({lang,cart,address:addr.value,phone:tel.value}));
+    const empty=Object.keys(form).filter(f=>!form[f].trim());
+    if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}
+    if(tg?.initData!==undefined&&tg.platform!="unknown"){const data=JSON.stringify({lang,cart,pay,...form});store("gp_cart",{});tg.sendData(data)}
     else b.textContent=t("Откройте через Telegram, чтобы заказать","Open in Telegram to order");
     return}
   draw()};
