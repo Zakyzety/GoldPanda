@@ -46,12 +46,14 @@ async function start(){
 const input=(id,f,label,v,cls="")=>`<label>${label}<input class="${cls}" data-id="${id}" data-f="${f}" value="${esc(v)}"></label>`;
 function draw(){
   const s=q.value.toLowerCase();
-  const ids=Object.keys(db).filter(id=>(!cat.value||db[id].cat==cat.value)&&(db[id].ru+" "+db[id].en).toLowerCase().includes(s)).reverse();
+  const ids=Object.keys(db).filter(id=>(!cat.value||db[id].cat==cat.value||(db[id].cats||[]).includes(cat.value))&&(db[id].ru+" "+db[id].en).toLowerCase().includes(s)).reverse();
   list.innerHTML=ids.slice(0,limit).map(id=>{const p=db[id],kg=p.kg||["",""];
     return `<div class="p"><label title="Сменить фото"><img class="ph" src="${photos[id]||`images/products/${p.cat}/${id}.jpg`}" alt="фото"><input type="file" accept="image/*" data-photo="${id}" hidden></label>
     ${input(id,"ru","Название",p.ru)}${input(id,"en","English",p.en)}${input(id,"price","Цена $",p.price,"n")}${input(id,"stock","Остаток",p.stock,"n")}
     ${input(id,"min","Мин. кг",kg[0],"n")}${input(id,"max","Макс. кг",kg[1],"n")}
     <label>Категория<select data-id="${id}" data-f="cat" ${p.isNew?"":"disabled"}>${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k==p.cat?"selected":""}>${v}</option>`).join("")}</select></label>
+    <select data-id="${id}" data-addcat><option value="">+ Добавить категорию</option>${Object.entries(CATS).filter(([k])=>k!=p.cat&&!(p.cats||[]).includes(k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>
+    ${(p.cats||[]).filter(k=>k!=p.cat).map(k=>`<button data-rmcat="${k}" data-id="${id}" title="Убрать категорию">${CATS[k]} ×</button>`).join("")}
     <button data-del="${id}">Удалить</button></div>`}).join("");
   more.hidden=ids.length<=limit;
 }
@@ -65,6 +67,9 @@ document.addEventListener("change",async e=>{
     const k=500/Math.max(img.width,img.height),w=img.width*k,h=img.height*k;
     x.drawImage(img,(500-w)/2,(500-h)/2,w,h);
     photos[photo]=c.toDataURL("image/jpeg",.85);edits[photo]??={};draw();
+  }else if("addcat" in el.dataset){
+    if(!el.value)return;
+    db[id].cats=[...(db[id].cats||[]),el.value];(edits[id]??={}).cats=db[id].cats;draw();
   }else if(id){
     let v=el.value.trim();
     if(f=="min"||f=="max"){const kg=[...(db[id].kg||["",""])];kg[f=="min"?0:1]=v&&num(v);db[id].kg=kg.some(x=>x!=="")?kg:null;(edits[id]??={}).kg=db[id].kg}
@@ -79,7 +84,9 @@ q.oninput=cat.onchange=()=>{limit=50;draw()};
 more.onclick=()=>{limit+=50;draw()};
 add.onclick=()=>{const id="p"+Date.now(),p={cat:cat.value||"veg",ru:"",en:"",price:0,stock:0,kg:null};
   db[id]={...p,isNew:true};edits[id]={...p};q.value="";draw()};
-list.onclick=e=>{const id=e.target.dataset.del;if(!id||e.target.dataset.sure!="1"){if(id){e.target.dataset.sure="1";e.target.textContent="Точно удалить?"}return}
+list.onclick=e=>{const {rmcat,id:pid}=e.target.dataset;
+  if(rmcat){db[pid].cats=db[pid].cats.filter(k=>k!=rmcat);(edits[pid]??={}).cats=db[pid].cats;draw();msg.textContent="Нажмите «Сохранить»";return}
+  const id=e.target.dataset.del;if(!id||e.target.dataset.sure!="1"){if(id){e.target.dataset.sure="1";e.target.textContent="Точно удалить?"}return}
   delete db[id];delete photos[id];edits[id]=null;draw();msg.textContent="Нажмите «Сохранить»"};
 save.onclick=async()=>{
   const bad=Object.keys(edits).find(id=>edits[id]&&invalid(db[id]));

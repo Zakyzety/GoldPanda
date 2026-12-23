@@ -56,7 +56,7 @@ const STOCK={};
 fetch("products.json?"+Date.now()).then(r=>r.json()).then(db=>{
   P.length=0; for(const k in KG)delete KG[k];
   for(const [id,p] of Object.entries(db)){
-    P.push({id,cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
+    P.push({id,cats:p.cats||[],cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
     STOCK[id]=p.stock; if(p.kg)KG[id]=p.kg}
   draw()}).catch(()=>{});
 function draw(){
@@ -65,7 +65,7 @@ function draw(){
   let h;
   if(s) h=cards(P.filter(p=>p[lang].toLowerCase().includes(s)));
   else if(view=="home") h=`<div class="banner"><img src="images/menu/banner.jpg" alt="GoldPanda"></div><h2>${t("Покупки по категориям","Shop by category")}</h2>${cats()}`;
-  else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
+  else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat||(p.cats||[]).includes(cat)))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
   else{const l=P.filter(p=>cart[p.id]); h=`<h2>${t("Корзина","Cart")}</h2>`+(l.length?l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b> · ${riel(p.price*cart[p.id])}</span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("кг","kg")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+`<input class="f" id="addr" placeholder="${t("Адрес доставки","Delivery address")}"><input class="f" id="tel" type="tel" placeholder="${t("Телефон","Phone")}"><button class="main" id="order">${t("Заказать","Order")}: $${sum().toFixed(2)} · ${riel(sum())}</button>`:`<p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`)}
   const old=[window.addr?.value,window.tel?.value];
   app.innerHTML=h;
