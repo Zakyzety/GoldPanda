@@ -53,6 +53,14 @@ const soldOut=id=>STOCK[id]<=0||(KG[id]&&STOCK[id]<KG[id][0]);
 const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><div>${riel(p.price)}</div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
 const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}"><div class="pic">${c[1]}<img src="images/categories/${c[0]}.jpg" alt="" onerror="this.remove()"></div>${t(c[2],c[3])}</button>`).join("")}</div>`;
 const STOCK={};
+// профиль: история приходит от бота в адресе после #
+const user=tg?.initDataUnsafe?.user;
+let HISTORY=[];
+try{const m=location.hash.match(/[#&]h=([\w-]+)/);
+  if(m)HISTORY=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))))}catch(e){}
+const safe=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const profile=()=>`<h2>${t("Профиль","Profile")}</h2><div class="row"><span><b>${safe(user?.first_name||"")}</b><br>ID: ${user?"GP-"+user.id:t("откройте через Telegram","open in Telegram")}</span></div><h2>${t("История покупок","Order history")}</h2>`+
+  (HISTORY.map(o=>`<div class="row"><span>${new Date(o.d).toLocaleDateString(lang)} · <b>$${o.s.toFixed(2)}</b><br>${safe(o.i)}</span></div>`).join("")||`<p>${t("Покупок пока нет","No orders yet")}</p>`);
 fetch("products.json?"+Date.now()).then(r=>r.json()).then(db=>{
   P.length=0; for(const k in KG)delete KG[k];
   for(const [id,p] of Object.entries(db)){
@@ -66,12 +74,13 @@ function draw(){
   if(s) h=cards(P.filter(p=>p[lang].toLowerCase().includes(s)));
   else if(view=="home") h=`<div class="banner"><img src="images/menu/banner.jpg" alt="GoldPanda"></div><h2>${t("Покупки по категориям","Shop by category")}</h2>${cats()}`;
   else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat||(p.cats||[]).includes(cat)))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
+  else if(view=="profile") h=profile();
   else{const l=P.filter(p=>cart[p.id]); h=`<h2>${t("Корзина","Cart")}</h2>`+(l.length?l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b> · ${riel(p.price*cart[p.id])}</span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("кг","kg")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+`<input class="f" id="addr" placeholder="${t("Адрес доставки","Delivery address")}"><input class="f" id="tel" type="tel" placeholder="${t("Телефон","Phone")}"><button class="main" id="order">${t("Заказать","Order")}: $${sum().toFixed(2)} · ${riel(sum())}</button>`:`<p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`)}
   const old=[window.addr?.value,window.tel?.value];
   app.innerHTML=h;
   if(window.addr){addr.value=old[0]||"";tel.value=old[1]||""}
   const n=Object.entries(cart).reduce((a,[k,v])=>a+(KG[k]?1:v),0);
-  nav.innerHTML=[["home","🏠"],["catalog","🗂️"],["cart","🛒"+(n?`<sup class="badge">${n}</sup>`:"")]].map(([v,i])=>`<button data-view="${v}" class="${view==v?"on":""}">${i}</button>`).join("")+`<button id="lang"><span class="${lang=="ru"?"sel":""}">${FLAG.ru}</span> / <span class="${lang=="en"?"sel":""}">${FLAG.en}</span></button>`;
+  nav.innerHTML=[["home","🏠"],["catalog","🗂️"],["cart","🛒"+(n?`<sup class="badge">${n}</sup>`:"")],["profile","👤"]].map(([v,i])=>`<button data-view="${v}" class="${view==v?"on":""}">${i}</button>`).join("")+`<button id="lang"><span class="${lang=="ru"?"sel":""}">${FLAG.ru}</span> / <span class="${lang=="en"?"sel":""}">${FLAG.en}</span></button>`;
 }
 q.oninput=draw;
 // вес, изменённый прямо в корзине
