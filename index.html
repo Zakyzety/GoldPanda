@@ -8,8 +8,8 @@ body{background:#f4f4f2;color:#141414;max-width:520px;margin:auto;padding:12px 1
 #q{width:100%;padding:16px;font-size:17px;border:2px solid #e89a00;border-radius:20px;background:#fff;color:#141414}
 .banner{margin:12px 0;border-radius:18px;overflow:hidden}.banner img{display:block;width:100%}
 h2{margin:16px 0 12px;font-size:22px}
-.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
-.items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px}
 .pic{aspect-ratio:1;width:100%;border-radius:28%;display:grid;place-items:center;font-size:42px;background:#fff;overflow:hidden;margin-bottom:6px}
 .pic{position:relative}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -24,6 +24,8 @@ nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;rig
 nav button{padding:8px 14px;border-radius:30px;font-size:22px}
 nav .on{background:#ffe7b0}
 header{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:22px}header img{width:48px;border-radius:50%}
+.cats button{min-width:0;width:100%;padding:0;overflow-wrap:anywhere;hyphens:auto}
+.cats .pic,.card .pic{border:3px solid #3a2522}
 </style></head><body>
 <header><img src="images/menu/logo.jpg" alt=""><b>GoldPanda</b></header><input id="q"><main id="app"></main><nav id="nav"></nav>
 <script>
@@ -57,7 +59,7 @@ document.onclick=e=>{
   else if(d.view){view=d.view;cat=null;q.value=""}
   else if(d.add)cart[d.add]=(cart[d.add]||0)+1;
   else if(d.sub){if(--cart[d.sub]<=0)delete cart[d.sub]}
-  else if(b.id=="lang")lang=t("en","ru");
+  else if(b.id=="lang"){lang=t("en","ru");document.documentElement.lang=lang}
   else if(b.id=="order"){
     if(!addr.value.trim()||!tel.value.trim()){addr.placeholder=t("Напишите адрес","Enter address");tel.placeholder=t("Напишите телефон","Enter phone");return}
     if(tg?.initData!==undefined&&tg.platform!="unknown")tg.sendData(JSON.stringify({lang,cart,address:addr.value,phone:tel.value}));
