@@ -35,7 +35,7 @@ let lang="ru",view="home",cat=null,cart={};
 const t=(ru,en)=>lang=="ru"?ru:en;
 const pic=(e,img)=>`<div class="pic">${img?`<img src="${img}" alt="">`:e}</div>`;
 const sum=()=>P.reduce((s,p)=>s+p.price*(cart[p.id]||0),0);
-const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card"><div class="pic">${p.e}<img src="images/products/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><b>$${p.price.toFixed(2)}</b><button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button></div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
+const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><b>$${p.price.toFixed(2)}</b><button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button></div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
 const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}"><div class="pic">${c[1]}<img src="images/categories/${c[0]}.jpg" alt="" onerror="this.remove()"></div>${t(c[2],c[3])}</button>`).join("")}</div>`;
 function draw(){
   const s=q.value.trim().toLowerCase(); q.placeholder=t("🔍 Поиск продуктов…","🔍 Search products…");
