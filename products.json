@@ -33,7 +33,7 @@
   "cat": "bread",
   "ru": "Хлеб белый",
   "en": "White bread",
-  "price": 1.0,
+  "price": 1,
   "stock": 100,
   "kg": null
  },
@@ -98,7 +98,7 @@
   "cat": "sauce",
   "ru": "Кетчуп 500 г",
   "en": "Ketchup 500 g",
-  "price": 2.0,
+  "price": 2,
   "stock": 100,
   "kg": null
  },
@@ -106,7 +106,7 @@
   "cat": "jam",
   "ru": "Мед 500 г",
   "en": "Honey 500 g",
-  "price": 5.0,
+  "price": 5,
   "stock": 100,
   "kg": null
  },
@@ -178,7 +178,7 @@
   "cat": "ready",
   "ru": "Борщ, порция",
   "en": "Borscht, portion",
-  "price": 3.0,
+  "price": 3,
   "stock": 100,
   "kg": null
  },
@@ -204,6 +204,14 @@
   "en": "Salted pretzels",
   "price": 1.5,
   "stock": 100,
+  "kg": null
+ },
+ "p1798009812796": {
+  "cat": "forbeer",
+  "ru": "Кириешки (сметана и зелень)",
+  "en": "Kirieshki (sour cream and herbs)",
+  "price": 2,
+  "stock": 50,
   "kg": null
  }
 }
