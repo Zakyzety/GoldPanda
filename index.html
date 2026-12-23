@@ -29,6 +29,13 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:22p
 #lang{white-space:nowrap;font-size:18px}#lang span{display:inline-block;transform:scale(.75);opacity:.65}#lang span.sel{transform:scale(1.1);opacity:1}
 nav button{position:relative}.badge{position:absolute;top:0;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e02424;color:#fff;font:700 12px/20px system-ui,sans-serif}
 input.kg{text-align:center}input.row-kg{width:70px;padding:8px;font-size:16px;border:1px solid #ccc;border-radius:10px}
+.steps{display:flex;align-items:center;justify-content:center;margin:12px 0}
+.steps span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ddd;font-weight:700}
+.steps span.on{background:#3a2522;color:#ffb730}.steps i{width:40px;height:2px;background:#ccc}
+.check{background:#fffdf6;color:#222;padding:18px 14px;font-size:14px;border:2px dashed #3a2522;border-radius:6px;text-align:center}
+.check *{font-family:ui-monospace,Consolas,monospace}.check hr{border:0;border-top:1px dashed #999;margin:10px 0}
+.line{display:flex;justify-content:space-between;gap:12px;text-align:left;margin:4px 0;overflow-wrap:anywhere}.line span:last-child{text-align:right}
+.back{display:block;width:100%;padding:12px;margin-top:4px}
 </style></head><body>
 <header><img src="images/menu/logo.jpg" alt=""><b>GoldPanda</b></header><input id="q"><main id="app"></main><nav id="nav"></nav>
 <script>
@@ -76,6 +83,19 @@ const form={name:"",phone:"",address:"",...load("gp_profile")};
 let pay="qr";
 const inp=(f,ru,en,type="text")=>`<input class="f" data-f="${f}" type="${type}" placeholder="${t(ru,en)}" value="${safe(form[f]).replace(/"/g,"&quot;")}">`;
 const fields=()=>inp("name","Имя *","Name *")+inp("phone","Телефон *","Phone *","tel")+inp("address","Адрес доставки *","Delivery address *");
+let step=1;
+const money=v=>`$${v.toFixed(2)} · ${riel(v)}`;
+function cartView(){
+  const l=P.filter(p=>cart[p.id]);
+  if(!l.length){step=1;return `<h2>${t("Корзина","Cart")}</h2><p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`}
+  const dots=`<div class="steps">${[1,2,3].map(n=>`<span class="${n<=step?"on":""}">${n}</span>`).join("<i></i>")}</div>`;
+  const back=`<button class="back" data-step="${step-1}">← ${t("Назад","Back")}</button>`;
+  if(step==1)return dots+`<h2>${t("Корзина","Cart")}</h2>`+l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b></span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("кг","kg")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+
+    `<div class="row"><span>${t("Предварительная сумма","Estimated total")}</span><b id="total">${money(sum())}</b></div><button class="main" data-step="2">${t("Далее","Next")} →</button>`;
+  if(step==2)return dots+`<h2>${t("Доставка и оплата","Delivery & payment")}</h2>${fields()}<h2>${t("Способ оплаты","Payment method")}</h2>${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,n])=>`<label class="row"><span>${n}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<button class="main" data-step="3">${t("Далее","Next")} →</button>${back}`;
+  const line=(a,b)=>`<div class="line"><span>${a}</span><span>${b}</span></div>`;
+  return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${cart[p.id]}${KG[p.id]?t(" кг"," kg"):""} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${sum().toFixed(2)}</b>`)}${line("",riel(sum()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${line(t("Адрес","Address"),safe(form.address))}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order">${t("Подтвердить заказ","Confirm order")}</button>${back}`;
+}
 function draw(){
   if(loaded)for(const k in cart){if(cart[k]>STOCK[k])cart[k]=STOCK[k]; if(cart[k]<=0||!P.some(p=>p.id==k))delete cart[k]}
   const s=q.value.trim().toLowerCase(); q.placeholder=t("🔍 Поиск продуктов…","🔍 Search products…");
@@ -84,7 +104,7 @@ function draw(){
   else if(view=="home") h=`<div class="banner"><img src="images/menu/banner.jpg" alt="GoldPanda"></div><h2>${t("Покупки по категориям","Shop by category")}</h2>${cats()}`;
   else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat||(p.cats||[]).includes(cat)))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
   else if(view=="profile") h=profile();
-  else{const l=P.filter(p=>cart[p.id]); h=`<h2>${t("Корзина","Cart")}</h2>`+(l.length?l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b> · ${riel(p.price*cart[p.id])}</span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("кг","kg")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+`${fields()}${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,l])=>`<label class="row"><span>${l}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<button class="main" id="order">${t("Заказать","Order")}: $${sum().toFixed(2)} · ${riel(sum())}</button>`:`<p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`)}
+  else h=cartView();
   app.innerHTML=h;
   store("gp_cart",cart);
   const n=Object.entries(cart).reduce((a,[k,v])=>a+(KG[k]?1:v),0);
@@ -99,11 +119,17 @@ document.oninput=e=>{const i=e.target,id=i.dataset?.w;
   const v=num(i.value),ok=fits(id,v); document.getElementById("h-"+id).style.color=ok?"":"#e02424";
   if(!ok)return; cart[id]=v; store("gp_cart",cart); const c=P.find(p=>p.id==id).price*v;
   document.getElementById("s-"+id).textContent="$"+c.toFixed(2);
-  order.textContent=t("Заказать","Order")+": $"+sum().toFixed(2)+" · "+riel(sum())};
+  document.getElementById("total").textContent=money(sum())};
 document.onclick=e=>{
   const b=e.target.closest("button"); if(!b)return; const d=b.dataset;
+  if(d.step){const to=+d.step;
+    if(to>step){
+      if(step==1&&[...document.querySelectorAll(".row-kg")].some(i=>!fits(i.dataset.w,num(i.value))))return;
+      if(step==2){const empty=Object.keys(form).filter(f=>!form[f].trim());
+        if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}}}
+    step=to;draw();scrollTo(0,0);return}
   if(d.cat){view="catalog";cat=d.cat}
-  else if(d.view){view=d.view;cat=null;q.value=""}
+  else if(d.view){step=1;view=d.view;cat=null;q.value=""}
   else if(d.add)cart[d.add]=(cart[d.add]||0)+1;
   else if(d.del)delete cart[d.del];
   else if(d.kg){const v=num(document.getElementById("w-"+d.kg).value);
@@ -113,9 +139,6 @@ document.onclick=e=>{
   else if(b.id=="lang"){lang=t("en","ru");document.documentElement.lang=lang}
   else if(b.id=="keep"){store("gp_profile",form);b.textContent=t("Сохранено ✓","Saved ✓");return}
   else if(b.id=="order"){
-    if([...document.querySelectorAll(".row-kg")].some(i=>!fits(i.dataset.w,num(i.value))))return;
-    const empty=Object.keys(form).filter(f=>!form[f].trim());
-    if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}
     if(tg?.initData!==undefined&&tg.platform!="unknown"){const data=JSON.stringify({lang,cart,pay,...form});store("gp_cart",{});tg.sendData(data)}
     else b.textContent=t("Откройте через Telegram, чтобы заказать","Open in Telegram to order");
     return}
