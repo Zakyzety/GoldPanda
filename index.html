@@ -12,7 +12,7 @@ h2{margin:16px 0 12px;font-size:22px}
 .items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px}
 .pic{aspect-ratio:1;width:100%;border-radius:28%;display:grid;place-items:center;font-size:42px;background:#fff;overflow:hidden;margin-bottom:6px}
-.pic img{width:100%;height:100%;object-fit:cover}
+.pic{position:relative}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cats button{font-size:12px;font-weight:600;align-self:start}
 .card{background:#fff;border-radius:18px;padding:10px;text-align:center}
 .card .pic{background:#fff5da;border-radius:14px;font-size:70px}
@@ -29,14 +29,14 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:22p
 <script>
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 // Чтобы поставить фото: img:"images/milk.jpg"
-const C=[["veg","🥦","Овощи","Vegetables"],["fruit","🥭","Фрукты","Fruit"],["dairy","🥛","Молоко и яйца","Dairy & eggs"],["grain","🌾","Крупы","Grains"],["can","🥫","Консервы","Canned food"],["tea","☕","Чай и кофе","Tea & coffee"],["meat","🥩","Мясо","Meat"],["fish","🐟","Рыба","Fish"]];
-const P=[["tomato","veg","🍅","Помидоры 1 кг","Tomatoes 1 kg",1.2],["mango","fruit","🥭","Манго 1 кг","Mango 1 kg",1.5],["milk","dairy","🥛","Молоко 1 л","Milk 1 L",2.2],["eggs","dairy","🥚","Яйца 10 шт","Eggs x10",1.8],["rice","grain","🍚","Рис 1 кг","Rice 1 kg",1.5],["tuna","can","🥫","Тунец","Tuna",1.9],["coffee","tea","☕","Кофе 250 г","Coffee 250 g",4.5],["chicken","meat","🍗","Курица 1 кг","Chicken 1 kg",3.8],["salmon","fish","🐟","Лосось 300 г","Salmon 300 g",6.5]].map(([id,cat,e,ru,en,price,img])=>({id,cat,e,ru,en,price,img}));
+const C=[["veg","🥦","Овощи и зелень","Vegetables & greens"],["fruit","🥭","Фрукты","Fruit"],["dairy","🧀","Молочная продукция, сыр и яйца","Dairy, cheese & eggs"],["bread","🍞","Хлеб и выпечка","Bread & bakery"],["meat","🥩","Мясо и птица","Meat & poultry"],["sausage","🌭","Колбасы и копчености","Sausages & smoked meats"],["fish","🐟","Рыба и морепродукты","Fish & seafood"],["grocery","🛍️","Бакалея","Pantry staples"],["grain","🌾","Крупы и мука","Grains & flour"],["spice","🌶️","Специи","Spices"],["sauce","🥫","Соусы, кетчуп, майонез","Sauces, ketchup & mayo"],["jam","🍯","Варенье, мед, джемы","Honey & jam"],["sweets","🍫","Конфеты и шоколад","Candy & chocolate"],["can","🥫","Консервы","Canned food"],["pickle","🥒","Соления","Pickles"],["nuts","🥜","Сухофрукты и орехи","Dried fruit & nuts"],["snack","🍘","Кондитерские изделия и снеки","Confectionery & snacks"],["tea","☕","Кофе, какао, чай","Coffee, cocoa & tea"],["drink","🧃","Напитки","Drinks"],["frozen","🧊","Заморозка","Frozen food"],["ready","🍲","Готовая еда","Ready meals"],["home","🧻","Сопутствующие непродовольственные товары","Household goods"],["fortea","🍪","К чаю","With tea"],["forbeer","🥨","К пиву","Beer snacks"]];
+const P=[["tomato","veg","🍅","Помидоры 1 кг","Tomatoes 1 kg",1.2],["mango","fruit","🥭","Манго 1 кг","Mango 1 kg",1.5],["milk","dairy","🥛","Молоко 1 л","Milk 1 L",2.2],["loaf","bread","🍞","Хлеб белый","White bread",1.0],["chicken","meat","🍗","Курица 1 кг","Chicken 1 kg",3.8],["salami","sausage","🌭","Колбаса 300 г","Sausage 300 g",3.5],["salmon","fish","🐟","Лосось 300 г","Salmon 300 g",6.5],["sugar","grocery","🧂","Сахар 1 кг","Sugar 1 kg",1.1],["rice","grain","🍚","Рис 1 кг","Rice 1 kg",1.5],["pepper","spice","🌶️","Перец молотый 50 г","Ground pepper 50 g",1.3],["ketchup","sauce","🍅","Кетчуп 500 г","Ketchup 500 g",2.0],["honey","jam","🍯","Мед 500 г","Honey 500 g",5.0],["choco","sweets","🍫","Шоколад 100 г","Chocolate 100 g",1.7],["tuna","can","🥫","Тунец","Tuna",1.9],["cucumber","pickle","🥒","Огурцы соленые 500 г","Pickled cucumbers 500 g",2.5],["cashew","nuts","🥜","Кешью 200 г","Cashews 200 g",3.2],["wafer","snack","🧇","Вафли","Wafers",1.4],["coffee","tea","☕","Кофе 250 г","Coffee 250 g",4.5],["water","drink","💧","Вода 1,5 л","Water 1.5 L",0.6],["dumpling","frozen","🥟","Пельмени 500 г","Dumplings 500 g",3.9],["borsch","ready","🍲","Борщ, порция","Borscht, portion",3.0],["paper","home","🧻","Туалетная бумага, 4 шт","Toilet paper, 4 rolls",1.8],["cookie","fortea","🍪","Печенье 300 г","Cookies 300 g",1.6],["pretzel","forbeer","🥨","Соленые крендельки","Salted pretzels",1.5]].map(([id,cat,e,ru,en,price,img])=>({id,cat,e,ru,en,price,img}));
 let lang="ru",view="home",cat=null,cart={};
 const t=(ru,en)=>lang=="ru"?ru:en;
 const pic=(e,img)=>`<div class="pic">${img?`<img src="${img}" alt="">`:e}</div>`;
 const sum=()=>P.reduce((s,p)=>s+p.price*(cart[p.id]||0),0);
 const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card">${pic(p.e,p.img)}<div>${p[lang]}</div><b>$${p.price.toFixed(2)}</b><button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button></div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
-const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}">${pic(c[1])}${t(c[2],c[3])}</button>`).join("")}</div>`;
+const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}"><div class="pic">${c[1]}<img src="${c[0]}.jpg" alt="" onerror="this.remove()"></div>${t(c[2],c[3])}</button>`).join("")}</div>`;
 function draw(){
   const s=q.value.trim().toLowerCase(); q.placeholder=t("🔍 Поиск продуктов…","🔍 Search products…");
   let h;
