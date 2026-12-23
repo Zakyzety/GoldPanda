@@ -213,5 +213,13 @@
   "price": 2,
   "stock": 50,
   "kg": null
+ },
+ "p1798025540408": {
+  "cat": "pickle",
+  "ru": "Золотая долина. Черри пикантные с чесночком.",
+  "en": "Zesty cherry tomatoes with garlic.",
+  "price": 7.5,
+  "stock": 4,
+  "kg": null
  }
 }
