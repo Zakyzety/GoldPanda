@@ -67,13 +67,14 @@ function draw(){
     const g=cat.value||p.cat,shown=s||cat.value||open_.has(g),head=g!==last?`<button class="group" data-group="${g}">${shown?"▾":"▸"} ${esc(CATS[g]||"Без категории")} (${ids.filter(i=>(cat.value||db[i].cat)==g).length})</button>`:"";last=g;
     if(!shown)return head;
     return head+`<div class="p"><label title="Сменить фото"><img class="ph" src="${photos[id]||`images/products/${p.cat}/${id}.jpg`}" alt="фото"><input type="file" accept="image/*" data-photo="${id}" hidden></label>
-    ${input(id,"ru","Название",p.ru)}${input(id,"en","English",p.en)}${input(id,"price","Цена $",p.price,"n")}${input(id,"stock","Остаток",p.stock,"n")}
-    ${input(id,"min","Мин. кг",kg[0],"n")}${input(id,"max","Макс. кг",kg[1],"n")}
+    ${input(id,"ru","Название",p.ru)}${input(id,"en","English",p.en)}${p.uw?"":input(id,"price","Цена $",p.price,"n")+input(id,"stock","Остаток",p.stock,"n")+input(id,"min","Мин. кг",kg[0],"n")+input(id,"max","Макс. кг",kg[1],"n")}
     <label>Категория<select data-id="${id}" data-f="cat" ${p.isNew?"":"disabled"}>${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k==p.cat?"selected":""}>${v}</option>`).join("")}</select></label>
     <select data-id="${id}" data-addcat><option value="">+ Добавить категорию</option>${Object.entries(CATS).filter(([k])=>k!=p.cat&&!(p.cats||[]).includes(k)).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select>
     ${(p.cats||[]).filter(k=>k!=p.cat).map(k=>`<button data-rmcat="${k}" data-id="${id}" title="Убрать категорию">${CATS[k]} ×</button>`).join("")}
     <label>Описание<textarea data-id="${id}" data-f="desc_ru" rows="2" cols="30">${esc(p.desc_ru)}</textarea></label>
     <label>Description<textarea data-id="${id}" data-f="desc_en" rows="2" cols="30">${esc(p.desc_en)}</textarea></label>
+    <label>Товар с неопределённым весом<input type="checkbox" data-uw="${id}" ${p.uw?"checked":""}></label>
+    ${p.uw?`<div style="width:100%">${(p.items||[]).map(x=>`<button data-rmitem="${x.id}" data-id="${id}">${x.w} кг · $${x.price} ×</button> `).join("")}<br><input class="n" placeholder="Вес, кг" data-nw="${id}"> <input class="n" placeholder="Цена $" data-np="${id}"> <button data-additem="${id}">+ Добавить кусок</button></div>`:""}
     <button data-del="${id}">Удалить</button></div>`}).join("");
   more.hidden=true;
 }
@@ -89,6 +90,9 @@ document.addEventListener("change",async e=>{
     x.drawImage(img,(500-w)/2,(500-h)/2,w,h);
     const url=c.toDataURL("image/jpeg",.85);
     if(cphoto){cphotos[cphoto]=url;catsDirty=true}else{photos[photo]=url;edits[photo]??={}}draw();
+  }else if(el.dataset.uw){const u=el.dataset.uw;
+    db[u].uw=el.checked; const ch=(edits[u]??={}); ch.uw=el.checked;
+    if(el.checked){db[u].kg=ch.kg=null;db[u].price=ch.price=0}draw();
   }else if("addcat" in el.dataset){
     if(!el.value)return;
     db[id].cats=[...(db[id].cats||[]),el.value];(edits[id]??={}).cats=db[id].cats;draw();
@@ -99,7 +103,7 @@ document.addEventListener("change",async e=>{
   }else return;
   msg.textContent="Есть несохранённые изменения";
 });
-function invalid(p){return !p.ru||!p.en||!(p.price>0)||!(p.stock>=0)||(p.kg&&!(p.kg[0]>0&&p.kg[1]>=p.kg[0]))}
+function invalid(p){if(p.uw)return !p.ru||!p.en;return !p.ru||!p.en||!(p.price>0)||!(p.stock>=0)||(p.kg&&!(p.kg[0]>0&&p.kg[1]>=p.kg[0]))}
 enter.onclick=()=>{token=window.token.value.trim();start()};
 out.onclick=()=>{try{localStorage.removeItem("gh")}catch(e){}location.reload()};
 q.oninput=cat.onchange=()=>{limit=50;draw()};
@@ -109,7 +113,14 @@ tabp.onclick=()=>setTab("p");tabc.onclick=()=>setTab("c");
 add.onclick=()=>{if(tab=="c"){C.push({id:"c"+Date.now(),ru:"",en:"",e:"🛒"});catsDirty=true;fillCats();draw();return}
   const id="p"+Date.now(),p={cat:cat.value||C[0].id,ru:"",en:"",price:0,stock:0,kg:null};open_.add(p.cat);
   db[id]={...p,isNew:true};edits[id]={...p};q.value="";draw()};
-list.onclick=e=>{const {group}=e.target.dataset;
+list.onclick=e=>{const {group,additem,rmitem}=e.target.dataset;
+  if(additem){const box=e.target.parentElement,w=num(box.querySelector("[data-nw]").value),price=num(box.querySelector("[data-np]").value);
+    if(!(w>0&&price>0)){msg.textContent="Укажите вес и цену";return}
+    const x={id:Date.now().toString(36),w,price},ch=(edits[additem]??={});
+    db[additem].items=[...(db[additem].items||[]),x];ch.add=[...(ch.add||[]),x];draw();msg.textContent="Нажмите «Сохранить»";return}
+  if(rmitem){const u=e.target.dataset.id,ch=(edits[u]??={});
+    db[u].items=db[u].items.filter(x=>x.id!=rmitem);ch.add=(ch.add||[]).filter(x=>x.id!=rmitem);ch.rm=[...(ch.rm||[]),rmitem];
+    draw();msg.textContent="Нажмите «Сохранить»";return}
   if(group!==undefined){open_.has(group)?open_.delete(group):open_.add(group);draw();return}
   const {move,by,cdel}=e.target.dataset;
   if(move!==undefined){const i=+move,j=i+ +by;if(C[j]){[C[i],C[j]]=[C[j],C[i]];catsDirty=true;fillCats();draw()}return}
@@ -138,7 +149,11 @@ save.onclick=async()=>{
       await gh("categories.json",{message:"categories",sha,content:b64(new TextEncoder().encode(JSON.stringify(C,null,1)))})}
     const {sha,data}=await load();
     for(const [id,ch] of Object.entries(edits)){
-      if(!ch)delete data[id];else if(data[id]||db[id].isNew)data[id]={...data[id],...ch}
+      if(!ch){delete data[id];continue}
+      if(!data[id]&&!db[id].isNew)continue;
+      const {add:plus=[],rm=[],...fields}=ch,p=data[id]={...data[id],...fields};
+      delete p.isNew;
+      if(p.uw){p.items=(p.items||[]).filter(x=>!rm.includes(x.id)&&!plus.some(y=>y.id==x.id)).concat(plus.filter(x=>!rm.includes(x.id)));p.stock=p.items.length}
     }
     await gh("products.json",{message:"admin",sha,content:b64(new TextEncoder().encode(JSON.stringify(data,null,1)))});
     db=data;edits={};photos={};cphotos={};catsDirty=false;draw();msg.textContent="✅ Сохранено. Магазин обновится через несколько минут.";

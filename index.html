@@ -28,6 +28,7 @@ header{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:22p
 .cats .pic,.card .pic{border:3px solid #3a2522}
 #lang{white-space:nowrap;font-size:18px}#lang span{display:inline-block;transform:scale(.75);opacity:.65}#lang span.sel{transform:scale(1.1);opacity:1}
 nav button{position:relative}.badge{position:absolute;top:0;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e02424;color:#fff;font:700 12px/20px system-ui,sans-serif}
+select.f{width:100%;margin-top:6px;padding:8px;border-radius:10px;font-size:13px;background:#fff;color:#222}
 input.kg{text-align:center}input.row-kg{width:70px;padding:8px;font-size:16px;border:1px solid #ccc;border-radius:10px}
 .steps{display:flex;align-items:center;justify-content:center;margin:12px 0}
 .steps span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ddd;font-weight:700}
@@ -63,7 +64,8 @@ const riel=usd=>Math.round(usd*RATE).toLocaleString('ru-RU')+' ៛';
 const FLAG={ru:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.7h30v13.3H0z"/><path fill="#d52b1e" d="M0 13.3h30V20H0z"/></svg>',en:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6.6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/></svg>'};
 const sum=()=>P.reduce((s,p)=>s+p.price*(cart[p.id]||0),0);
 const soldOut=id=>STOCK[id]<=0||(KG[id]&&STOCK[id]<KG[id][0]);
-const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card" data-zoom="${p.id}"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><div class="price"><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><span>${riel(p.price)}</span></div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
+const cards=all=>{const l=all.filter(p=>!p.part);return l.length?`<div class="items">${l.map(p=>p.parts?pickCard(p):`<div class="card" data-zoom="${p.id}"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><div class="price"><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><span>${riel(p.price)}</span></div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`};
+const pickCard=p=>`<div class="card" data-zoom="${p.id}"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><select class="f">${p.parts.map(x=>`<option value="${x.id}" ${cart[x.id]?"disabled":""}>${x.w} ${t("кг","kg")} · $${x.price.toFixed(2)} · ${riel(x.price)}${cart[x.id]?" ✓":""}</option>`).join("")}</select><button class="main" data-pick="1">${t("Добавить","Add")}</button></div>`;
 const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}"><div class="pic">${c[1]}<img src="images/categories/${c[0]}.jpg" alt="" onerror="this.remove()"></div>${t(c[2],c[3])}</button>`).join("")}</div>`;
 const STOCK={};
 let zoom=null,zoomY=0;
@@ -81,6 +83,12 @@ const profile=()=>`<h2>${t("Профиль","Profile")}</h2><div class="row"><sp
 fetch("products.json?"+Date.now()).then(r=>r.json()).then(db=>{
   P.length=0; for(const k in KG)delete KG[k];
   for(const [id,p] of Object.entries(db)){
+    if(p.uw){ // товар с неопределённым весом: каждый кусок отдельно
+      const items=p.items||[]; if(!items.length)continue;
+      const base={cats:p.cats||[],cat:p.cat,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒",d_ru:p.desc_ru,d_en:p.desc_en};
+      const parts=items.map(x=>({id:id+"~"+x.id,part:true,w:x.w,price:x.price,e:base.e,ru:`${p.ru}, ${x.w} кг`,en:`${p.en}, ${x.w} kg`}));
+      P.push({...base,id,ru:p.ru,en:p.en,price:Math.min(...items.map(x=>x.price)),parts});
+      P.push(...parts); parts.forEach(x=>STOCK[x.id]=1); continue}
     P.push({id,d_ru:p.desc_ru,d_en:p.desc_en,cats:p.cats||[],cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
     STOCK[id]=p.stock; if(p.kg)KG[id]=p.kg}
   loaded=true; draw()}).catch(()=>{});
@@ -179,7 +187,7 @@ document.onclick=e=>{
   const b=e.target.closest("button");
   if(zoom&&(b?.dataset.close||e.target.classList.contains("zoom"))){zoom=null;draw();scrollTo(0,zoomY);return}
   const card=e.target.closest(".card");
-  if(!b&&!zoom&&card&&e.target.tagName!="INPUT"){zoom=card.dataset.zoom;zoomY=scrollY;draw();return}
+  if(!b&&!zoom&&card&&!e.target.closest("input,select")){zoom=card.dataset.zoom;zoomY=scrollY;draw();return}
   if(!b)return; const d=b.dataset;
   if(["map","mapx","mapme","mapok"].includes(b.id))return mapClick(b.id);
   if(d.step){const to=+d.step;
@@ -188,6 +196,8 @@ document.onclick=e=>{
       if(step==2){const empty=["name","phone","address"].filter(f=>!form[f].trim());
         if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}}}
     step=to;draw();scrollTo(0,0);return}
+  if(d.pick){const s=b.closest(".card").querySelector("select"),o=[...s.options].find(o=>o.value==s.value&&!o.disabled)||[...s.options].find(o=>!o.disabled);
+    if(o)cart[o.value]=1;draw();return}
   if(d.cat){view="catalog";cat=d.cat}
   else if(d.view){step=1;view=d.view;cat=null;q.value=""}
   else if(d.add)cart[d.add]=(cart[d.add]||0)+1;
