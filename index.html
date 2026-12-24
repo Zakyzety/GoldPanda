@@ -9,23 +9,23 @@ body{background:#f4f4f2;color:#141414;max-width:520px;margin:auto;padding:12px 1
 .banner{margin:12px 0;border-radius:18px;overflow:hidden}.banner img{display:block;width:100%}
 h2{margin:16px 0 12px;font-size:22px}
 .cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
-.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px}
 .pic{aspect-ratio:1;width:100%;border-radius:28%;display:grid;place-items:center;font-size:42px;background:#fff;overflow:hidden;margin-bottom:6px}
 .pic{position:relative}.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cats button{font-size:12px;font-weight:600;align-self:start}
+.cats button{font-size:12px;font-weight:800;align-self:start}
 .card{background:#fff;border-radius:18px;padding:10px;text-align:center}
 .card .pic{background:#fff5da;border-radius:14px;font-size:70px}
 .main{display:block;width:100%;background:#3a2522;color:#fff;border-radius:12px;padding:12px;margin-top:8px;font-weight:700}
 .row{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .row button{width:34px;height:34px;background:#f1f1ef;border-radius:10px;font-size:18px}
 input.f{width:100%;padding:14px;margin-top:8px;border:1px solid #ccc;border-radius:12px;font-size:16px}
-nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;max-width:500px;margin:auto;display:flex;justify-content:space-around;background:#fff;border-radius:40px;padding:8px;box-shadow:0 4px 20px #0002}
+nav{z-index:10;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:10px;right:10px;max-width:500px;margin:auto;display:flex;justify-content:space-around;background:#fff;border-radius:40px;padding:8px;box-shadow:0 4px 20px #0002}
 nav button{padding:8px 14px;border-radius:30px;font-size:22px}
 nav .on{background:#ffe7b0}
 header{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:22px}header img{width:48px;border-radius:50%}
 .cats button{min-width:0;width:100%;padding:0;overflow-wrap:anywhere;hyphens:auto}
-.cats .pic,.card .pic{border:3px solid #3a2522}
+.cats .pic{border:2px solid #3a2522}.card .pic{border:3px solid #3a2522}
 #lang{white-space:nowrap;font-size:18px}#lang span{display:inline-block;transform:scale(.75);opacity:.65}#lang span.sel{transform:scale(1.1);opacity:1}
 nav button{position:relative}.badge{position:absolute;top:0;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e02424;color:#fff;font:700 12px/20px system-ui,sans-serif}
 select.f{width:100%;margin-top:6px;padding:8px;border-radius:10px;font-size:13px;background:#fff;color:#222}
@@ -48,6 +48,14 @@ nav button{padding:8px 9px}
 header #lang{margin-left:auto}a.row{color:inherit;text-decoration:none}.clear{display:block;margin:0 0 8px auto;padding:10px 16px;border-radius:12px;background:#3a2522;color:#fff;font-weight:700}
 header img,header b{cursor:pointer}
 #hint{position:fixed;left:20px;right:20px;bottom:90px;z-index:30;background:#3a2522;color:#fff;text-align:center;padding:12px;border-radius:14px}#hint[hidden]{display:none}
+.items{gap:6px}.items .card{padding:6px;font-size:12px;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.items .card .main{margin-top:auto;padding:8px 2px;font-size:12px}.items .pic{font-size:40px}
+.items .price{flex-direction:column;align-items:center;gap:0}.items .price b{font-size:15px}.items .price span{font-size:11px}
+.items .card .heart{top:8px;right:8px;width:28px;height:28px;padding:4px}.items .heart svg{width:20px;height:20px}
+.items input.f,.items select.f{padding:6px 2px;font-size:12px}.items small{font-size:10px}
+.zoom .items .card{font-size:18px;padding:10px}.zoom .items .pic{font-size:70px}.zoom .items .card .main{font-size:16px;padding:12px}
+.zoom .items .price{flex-direction:row;align-items:baseline;gap:8px}.zoom .items .price b{font-size:22px}.zoom .items .price span{font-size:14px}
+.zoom .items input.f,.zoom .items select.f{font-size:16px;padding:12px}.zoom .items small{font-size:13px}
 </style></head><body>
 <header><img src="images/menu/logo.jpg" alt=""><b>GoldPanda</b><button id="lang"></button></header><input id="q"><main id="app"></main><nav id="nav"></nav>
 <div id="mapbox" hidden><div id="gmap"></div><p id="mapnote"></p><button class="main" id="mapok"></button><button class="back" id="mapme"></button><button class="back" id="mapx"></button></div>
