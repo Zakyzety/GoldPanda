@@ -1,0 +1,146 @@
+[
+ {
+  "id": "veg",
+  "e": "🥦",
+  "ru": "Овощи и зелень",
+  "en": "Vegetables & greens"
+ },
+ {
+  "id": "fruit",
+  "e": "🥭",
+  "ru": "Фрукты",
+  "en": "Fruit"
+ },
+ {
+  "id": "dairy",
+  "e": "🧀",
+  "ru": "Молочная продукция, сыр и яйца",
+  "en": "Dairy, cheese & eggs"
+ },
+ {
+  "id": "bread",
+  "e": "🍞",
+  "ru": "Хлеб и выпечка",
+  "en": "Bread & bakery"
+ },
+ {
+  "id": "meat",
+  "e": "🥩",
+  "ru": "Мясо и птица",
+  "en": "Meat & poultry"
+ },
+ {
+  "id": "sausage",
+  "e": "🌭",
+  "ru": "Колбасы и копчености",
+  "en": "Sausages & smoked meats"
+ },
+ {
+  "id": "fish",
+  "e": "🐟",
+  "ru": "Рыба и морепродукты",
+  "en": "Fish & seafood"
+ },
+ {
+  "id": "grocery",
+  "e": "🛍️",
+  "ru": "Бакалея",
+  "en": "Pantry staples"
+ },
+ {
+  "id": "grain",
+  "e": "🌾",
+  "ru": "Крупы и мука",
+  "en": "Grains & flour"
+ },
+ {
+  "id": "spice",
+  "e": "🌶️",
+  "ru": "Специи",
+  "en": "Spices"
+ },
+ {
+  "id": "sauce",
+  "e": "🥫",
+  "ru": "Соусы, кетчуп, майонез",
+  "en": "Sauces, ketchup & mayo"
+ },
+ {
+  "id": "jam",
+  "e": "🍯",
+  "ru": "Варенье, мед, джемы",
+  "en": "Honey & jam"
+ },
+ {
+  "id": "sweets",
+  "e": "🍫",
+  "ru": "Конфеты и шоколад",
+  "en": "Candy & chocolate"
+ },
+ {
+  "id": "can",
+  "e": "🥫",
+  "ru": "Консервы",
+  "en": "Canned food"
+ },
+ {
+  "id": "pickle",
+  "e": "🥒",
+  "ru": "Соления",
+  "en": "Pickles"
+ },
+ {
+  "id": "nuts",
+  "e": "🥜",
+  "ru": "Сухофрукты и орехи",
+  "en": "Dried fruit & nuts"
+ },
+ {
+  "id": "snack",
+  "e": "🍘",
+  "ru": "Кондитерские изделия и снеки",
+  "en": "Confectionery & snacks"
+ },
+ {
+  "id": "tea",
+  "e": "☕",
+  "ru": "Кофе, какао, чай",
+  "en": "Coffee, cocoa & tea"
+ },
+ {
+  "id": "drink",
+  "e": "🧃",
+  "ru": "Напитки",
+  "en": "Drinks"
+ },
+ {
+  "id": "frozen",
+  "e": "🧊",
+  "ru": "Заморозка",
+  "en": "Frozen food"
+ },
+ {
+  "id": "ready",
+  "e": "🍲",
+  "ru": "Готовая еда",
+  "en": "Ready meals"
+ },
+ {
+  "id": "home",
+  "e": "🧻",
+  "ru": "Сопутствующие непродовольственные товары",
+  "en": "Household goods"
+ },
+ {
+  "id": "fortea",
+  "e": "🍪",
+  "ru": "К чаю",
+  "en": "With tea"
+ },
+ {
+  "id": "forbeer",
+  "e": "🥨",
+  "ru": "К пиву",
+  "en": "Beer snacks"
+ }
+]

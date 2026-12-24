@@ -36,8 +36,13 @@ input.kg{text-align:center}input.row-kg{width:70px;padding:8px;font-size:16px;bo
 .check *{font-family:ui-monospace,Consolas,monospace}.check hr{border:0;border-top:1px dashed #999;margin:10px 0}
 .line{display:flex;justify-content:space-between;gap:12px;text-align:left;margin:4px 0;overflow-wrap:anywhere}.line span:last-child{text-align:right}
 .back{display:block;width:100%;padding:12px;margin-top:4px}
+#mapbox{position:fixed;inset:0;z-index:20;background:#fff;color:#222;padding:10px;display:flex;flex-direction:column}#mapbox[hidden]{display:none}#gmap{flex:1;border-radius:12px}#mapnote{padding:8px 0}
+.card{cursor:pointer}.zoom{position:fixed;inset:0;z-index:15;background:#0008;display:flex;padding:16px;overflow:auto}
+.zoom>div{margin:auto;width:100%;max-width:420px;background:#fff;color:#222;border-radius:22px;padding:10px}.zoom .items{grid-template-columns:1fr}
+.zoom .card{cursor:default;font-size:18px}.x{display:block;margin-left:auto;font-size:28px;padding:0 10px}.desc{padding:12px;white-space:pre-line;background:#f4f4f2;border-radius:12px}
 </style></head><body>
 <header><img src="images/menu/logo.jpg" alt=""><b>GoldPanda</b></header><input id="q"><main id="app"></main><nav id="nav"></nav>
+<div id="mapbox" hidden><div id="gmap"></div><p id="mapnote"></p><button class="main" id="mapok"></button><button class="back" id="mapme"></button><button class="back" id="mapx"></button></div>
 <script>
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 // Чтобы поставить фото: img:"images/milk.jpg"
@@ -52,14 +57,18 @@ const num=v=>Math.round(parseFloat(String(v).replace(",","."))*100)/100;
 const fits=(id,v)=>v>=KG[id][0]&&v<=KG[id][1];
 const limits=id=>t("от ","from ")+KG[id][0]+t(" до "," to ")+KG[id][1]+t(" кг"," kg");
 const field=(id,cls)=>`<input class="${cls}" id="w-${id}" data-w="${id}" inputmode="decimal" value="${cart[id]||KG[id][0]}">`;
-const RATE=4000;
+const RATE=4100;
 const riel=usd=>Math.round(usd*RATE).toLocaleString('ru-RU')+' ៛';
 const FLAG={ru:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.7h30v13.3H0z"/><path fill="#d52b1e" d="M0 13.3h30V20H0z"/></svg>',en:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6.6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/></svg>'};
 const sum=()=>P.reduce((s,p)=>s+p.price*(cart[p.id]||0),0);
 const soldOut=id=>STOCK[id]<=0||(KG[id]&&STOCK[id]<KG[id][0]);
-const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><div>${riel(p.price)}</div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
+const cards=l=>l.length?`<div class="items">${l.map(p=>`<div class="card" data-zoom="${p.id}"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><div>${riel(p.price)}</div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`;
 const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}"><div class="pic">${c[1]}<img src="images/categories/${c[0]}.jpg" alt="" onerror="this.remove()"></div>${t(c[2],c[3])}</button>`).join("")}</div>`;
 const STOCK={};
+let zoom=null,zoomY=0;
+fetch("categories.json?"+Date.now()).then(r=>r.json()).then(list=>{
+  C.length=0; list.forEach(c=>C.push([c.id,c.e||"🛒",c.ru,c.en]));
+  P.forEach(p=>p.e=(C.find(c=>c[0]==p.cat)||[])[1]||p.e); draw()}).catch(()=>{});
 // профиль: история приходит от бота в адресе после #
 const user=tg?.initDataUnsafe?.user;
 let HISTORY=[];
@@ -71,7 +80,7 @@ const profile=()=>`<h2>${t("Профиль","Profile")}</h2><div class="row"><sp
 fetch("products.json?"+Date.now()).then(r=>r.json()).then(db=>{
   P.length=0; for(const k in KG)delete KG[k];
   for(const [id,p] of Object.entries(db)){
-    P.push({id,cats:p.cats||[],cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
+    P.push({id,d_ru:p.desc_ru,d_en:p.desc_en,cats:p.cats||[],cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
     STOCK[id]=p.stock; if(p.kg)KG[id]=p.kg}
   loaded=true; draw()}).catch(()=>{});
 // сохранение корзины и данных покупателя на телефоне
@@ -79,10 +88,53 @@ let loaded=false;
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 cart=load("gp_cart");
-const form={name:"",phone:"",address:"",...load("gp_profile")};
+const form={name:"",phone:"",address:"",loc:"",...load("gp_profile")};
 let pay="qr";
 const inp=(f,ru,en,type="text")=>`<input class="f" data-f="${f}" type="${type}" placeholder="${t(ru,en)}" value="${safe(form[f]).replace(/"/g,"&quot;")}">`;
-const fields=()=>inp("name","Имя *","Name *")+inp("phone","Телефон *","Phone *","tel")+inp("address","Адрес доставки *","Delivery address *");
+const fields=()=>inp("name","Имя *","Name *")+inp("phone","Телефон *","Phone *","tel")+inp("address","Адрес доставки *","Delivery address *")+
+  `<button class="back" id="map">📍 ${form.loc?t("Точка выбрана ✓ Изменить","Location set ✓ Change"):t("Указать на карте","Choose on map")}</button>`;
+// --- карта: вставьте свой ключ Google Maps ---
+const MAPS_KEY="ВАШ_КЛЮЧ";
+let gmap,marker,point,found="";
+const el=id=>document.getElementById(id);
+const note=text=>{el("mapnote").textContent=text};
+window.gm_authFailure=()=>note(t("Карта недоступна: проверьте ключ","Map unavailable: check the key"));
+async function setPoint(p){
+  point=p; found=""; marker.setPosition(p); gmap.panTo(p);
+  note(t("Определяю адрес…","Finding address…"));
+  try{const r=await new google.maps.Geocoder().geocode({location:p});
+    if(point!==p)return; found=r.results[0]?.formatted_address||""}catch(e){if(point!==p)return}
+  note(found||t("Адрес не найден, впишите его вручную","Address not found, type it in"));
+}
+function initMap(){
+  const [lat,lng]=(form.loc||"11.5564,104.9282").split(",").map(Number);
+  point=null; found="";
+  gmap=new google.maps.Map(el("gmap"),{center:{lat,lng},zoom:16,disableDefaultUI:true,zoomControl:true,gestureHandling:"greedy"});
+  marker=new google.maps.Marker({map:gmap,position:{lat,lng}});
+  gmap.addListener("click",e=>setPoint(e.latLng.toJSON()));
+}
+function openMap(){
+  el("mapbox").hidden=false; note(t("Нажмите на карту в нужном месте","Tap your location on the map"));
+  el("mapok").textContent=t("Выбрать это место","Use this location");
+  el("mapme").textContent=t("Моё местоположение","My location");
+  el("mapx").textContent=t("Закрыть","Close");
+  if(window.google?.maps)return initMap();
+  if(el("gjs"))return;
+  window.initMap=initMap;
+  const sc=document.createElement("script"); sc.id="gjs";
+  sc.src=`https://maps.googleapis.com/maps/api/js?key=${MAPS_KEY}&language=${lang}&loading=async&callback=initMap`;
+  sc.onerror=()=>{sc.remove();note(t("Не удалось загрузить карту","Could not load the map"))};
+  document.head.appendChild(sc);
+}
+function mapClick(id){
+  if(id=="map")openMap();
+  else if(id=="mapx")el("mapbox").hidden=true;
+  else if(id=="mapme"){if(!gmap)return;
+    navigator.geolocation?.getCurrentPosition(g=>setPoint({lat:g.coords.latitude,lng:g.coords.longitude}),
+      ()=>note(t("Нет доступа к местоположению, поставьте точку вручную","No location access, tap the map")))}
+  else{if(!point)return; form.loc=point.lat.toFixed(6)+","+point.lng.toFixed(6);
+    if(found)form.address=found; el("mapbox").hidden=true; draw()}
+}
 let step=1;
 const money=v=>`$${v.toFixed(2)} · ${riel(v)}`;
 function cartView(){
@@ -105,6 +157,8 @@ function draw(){
   else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat||(p.cats||[]).includes(cat)))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
   else if(view=="profile") h=profile();
   else h=cartView();
+  const z=zoom&&P.find(p=>p.id==zoom);
+  if(z)h=`<div class="zoom"><div><button class="x" data-close="1">×</button>${cards([z])}<p class="desc">${safe(z["d_"+lang]||t("Описание скоро появится","Description coming soon"))}</p></div></div>`;
   app.innerHTML=h;
   store("gp_cart",cart);
   const n=Object.entries(cart).reduce((a,[k,v])=>a+(KG[k]?1:v),0);
@@ -121,11 +175,16 @@ document.oninput=e=>{const i=e.target,id=i.dataset?.w;
   document.getElementById("s-"+id).textContent="$"+c.toFixed(2);
   document.getElementById("total").textContent=money(sum())};
 document.onclick=e=>{
-  const b=e.target.closest("button"); if(!b)return; const d=b.dataset;
+  const b=e.target.closest("button");
+  if(zoom&&(b?.dataset.close||e.target.classList.contains("zoom"))){zoom=null;draw();scrollTo(0,zoomY);return}
+  const card=e.target.closest(".card");
+  if(!b&&!zoom&&card&&e.target.tagName!="INPUT"){zoom=card.dataset.zoom;zoomY=scrollY;draw();return}
+  if(!b)return; const d=b.dataset;
+  if(["map","mapx","mapme","mapok"].includes(b.id))return mapClick(b.id);
   if(d.step){const to=+d.step;
     if(to>step){
       if(step==1&&[...document.querySelectorAll(".row-kg")].some(i=>!fits(i.dataset.w,num(i.value))))return;
-      if(step==2){const empty=Object.keys(form).filter(f=>!form[f].trim());
+      if(step==2){const empty=["name","phone","address"].filter(f=>!form[f].trim());
         if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}}}
     step=to;draw();scrollTo(0,0);return}
   if(d.cat){view="catalog";cat=d.cat}
