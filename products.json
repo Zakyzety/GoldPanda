@@ -60,9 +60,22 @@
   "cat": "fish",
   "ru": "Лосось 300 г",
   "en": "Salmon 300 g",
-  "price": 6.5,
-  "stock": 100,
-  "kg": null
+  "price": 0,
+  "stock": 2,
+  "kg": null,
+  "uw": true,
+  "items": [
+   {
+    "id": "my13aq9a",
+    "w": 2,
+    "price": 20
+   },
+   {
+    "id": "my13at8m",
+    "w": 3,
+    "price": 30
+   }
+  ]
  },
  "sugar": {
   "cat": "grocery",
