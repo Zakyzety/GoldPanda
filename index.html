@@ -113,7 +113,7 @@ const inp=(f,ru,en,type="text")=>`<input class="f" data-f="${f}" type="${type}" 
 const fields=()=>inp("name","Имя *","Name *")+inp("phone","Телефон *","Phone *","tel")+inp("address","Адрес доставки *","Delivery address *")+
   `<button class="back" id="map">📍 ${form.loc?t("Точка выбрана ✓ Изменить","Location set ✓ Change"):t("Указать на карте","Choose on map")}</button>`;
 // --- карта: вставьте свой ключ Google Maps ---
-const MAPS_KEY="ВАШ_КЛЮЧ";
+const MAPS_KEY="AIzaSyBbzBCMB2aXVpR3zr7AZACrzlmzH-BjmM8";
 let gmap,marker,point,found="";
 const el=id=>document.getElementById(id);
 const note=text=>{el("mapnote").textContent=text};
