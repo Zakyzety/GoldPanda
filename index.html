@@ -176,6 +176,30 @@ function mapClick(id){
 }
 let step=1;
 const money=v=>`$${v.toFixed(2)} · ${riel(v)}`;
+// --- доставка: эти же значения есть в run.py ---
+const SHOP={lat:11.525861,lng:104.952444};
+const FREE_KM=1.5, BASE=2700, PER_KM=1000; // бесплатный радиус; риели за выезд и за км
+const fees={};
+function straight(a,b){const r=Math.PI/180,h=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lng-a.lng)*r/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+// riel: число, null (не получилось посчитать) или undefined (ещё считаем)
+function delivery(){
+  if(!form.loc)return{};
+  const [lat,lng]=form.loc.split(",").map(Number);
+  if(straight(SHOP,{lat,lng})<=FREE_KM)return{riel:0};
+  const key=form.loc;
+  if(!(key in fees)){fees[key]={};
+    const at=(a,b)=>({location:{latLng:{latitude:a,longitude:b}}});
+    fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{method:"POST",
+      headers:{"Content-Type":"application/json","X-Goog-Api-Key":MAPS_KEY,"X-Goog-FieldMask":"routes.distanceMeters"},
+      body:JSON.stringify({origin:at(SHOP.lat,SHOP.lng),destination:at(lat,lng),travelMode:"DRIVE"})})
+    .then(r=>{if(!r.ok)throw r.status;return r.json()})
+    .then(j=>{const km=j.routes[0].distanceMeters/1000;fees[key]={km,riel:Math.ceil((BASE+PER_KM*km)/100)*100}})
+    .catch(()=>{fees[key]={riel:null}})
+    .finally(()=>{if(view=="cart"&&step>1)draw()})}
+  return fees[key];
+}
+const feeText=d=>!form.loc?t("укажите точку на карте","choose a point on the map"):d.riel===undefined?t("считаем…","calculating…"):d.riel===null?t("уточним по телефону","we will confirm by phone"):d.riel===0?t("бесплатно","free"):`$${(d.riel/RATE).toFixed(2)} · ${d.riel.toLocaleString("ru-RU")} ៛`;
+const grand=()=>Math.round((sum()+(delivery().riel||0)/RATE)*100)/100;
 function cartView(){
   const l=P.filter(p=>cart[p.id]);
   if(!l.length){step=1;return `<h2>${t("Корзина","Cart")}</h2><p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`}
@@ -183,9 +207,9 @@ function cartView(){
   const back=`<button class="back" data-step="${step-1}">← ${t("Назад","Back")}</button>`;
   if(step==1)return dots+`<h2>${t("Корзина","Cart")}</h2><button class="clear" data-clear="1">🗑 ${t("Очистить корзину","Clear cart")}</button>`+l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b></span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("г","g")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+
     `<div class="row"><span>${t("Предварительная сумма","Estimated total")}</span><b id="total">${money(sum())}</b></div><button class="main" data-step="2">${t("Далее","Next")} →</button>`;
-  if(step==2)return dots+`<h2>${t("Доставка и оплата","Delivery & payment")}</h2>${fields()}<h2>${t("Способ оплаты","Payment method")}</h2>${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,n])=>`<label class="row"><span>${n}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<button class="main" data-step="3">${t("Далее","Next")} →</button>${back}`;
+  if(step==2)return dots+`<h2>${t("Доставка и оплата","Delivery & payment")}</h2>${fields()}<h2>${t("Способ оплаты","Payment method")}</h2>${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,n])=>`<label class="row"><span>${n}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<div class="row"><span>${t("Доставка","Delivery")}</span><b>${feeText(delivery())}</b></div><button class="main" data-step="3">${t("Далее","Next")} →</button>${back}`;
   const line=(a,b)=>`<div class="line"><span>${a}</span><span>${b}</span></div>`;
-  return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${KG[p.id]?gr(cart[p.id])+t(" г"," g"):cart[p.id]} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${sum().toFixed(2)}</b>`)}${line("",riel(sum()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${line(t("Адрес","Address"),safe(form.address))}${form.note.trim()?line(t("Примечание","Note"),safe(form.note)):""}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order">${t("Подтвердить заказ","Confirm order")}</button>${back}`;
+  return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${KG[p.id]?gr(cart[p.id])+t(" г"," g"):cart[p.id]} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(t("Доставка","Delivery"),feeText(delivery()))}${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${grand().toFixed(2)}</b>`)}${line("",riel(grand()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${line(t("Адрес","Address"),safe(form.address))}${form.note.trim()?line(t("Примечание","Note"),safe(form.note)):""}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order" ${delivery().riel===undefined?"disabled":""}>${t("Подтвердить заказ","Confirm order")}</button>${back}`;
 }
 const fav=load("gp_fav");
 const heart=id=>`<button class="heart${fav[id]?" on":""}" data-fav="${id}" aria-label="${t("Избранное","Favorites")}"><svg viewBox="0 0 24 24"><path d="M12 21S3 14.6 3 8.5C3 5.5 5.3 3.5 8 3.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.7 0 5 2 5 5C21 14.6 12 21 12 21z"/></svg></button>`;
@@ -260,7 +284,9 @@ document.onclick=e=>{
     if(to>step){
       if(step==1&&[...document.querySelectorAll(".row-kg")].some(i=>!fits(i.dataset.w,num(i.value))))return;
       if(step==2){const empty=["name","phone","address"].filter(f=>!form[f].trim());
-        if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}}}
+        if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}
+        if(!form.loc){const m=document.getElementById("map");m.style.color="#e02424";m.textContent=t("📍 Обязательно укажите точку на карте","📍 Please choose a point on the map");return}
+        if(fees[form.loc]?.riel===null)delete fees[form.loc]}}
     step=to;draw();scrollTo(0,0);return}
   if(d.pick){const s=b.closest(".card").querySelector("select"),o=[...s.options].find(o=>o.value==s.value&&!o.disabled)||[...s.options].find(o=>!o.disabled);
     if(o)cart[o.value]=1;draw();return}
