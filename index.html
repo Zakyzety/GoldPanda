@@ -115,10 +115,10 @@ let loaded=false;
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 cart=load("gp_cart");
-const form={name:"",phone:"",address:"",loc:"",...load("gp_profile")};
+const form={name:"",phone:"",address:"",note:"",loc:"",...load("gp_profile")};
 let pay="qr";
 const inp=(f,ru,en,type="text")=>`<input class="f" data-f="${f}" type="${type}" placeholder="${t(ru,en)}" value="${safe(form[f]).replace(/"/g,"&quot;")}">`;
-const fields=()=>inp("name","Имя *","Name *")+inp("phone","Телефон *","Phone *","tel")+inp("address","Адрес доставки *","Delivery address *")+
+const fields=()=>inp("name","Имя *","Name *")+inp("phone","Телефон *","Phone *","tel")+inp("address","Адрес доставки *","Delivery address *")+inp("note","Примечания к адресу (необязательно)","Address notes (optional)").replace("<input ",'<input maxlength="200" ')+
   `<button class="back" id="map">📍 ${form.loc?t("Точка выбрана ✓ Изменить","Location set ✓ Change"):t("Указать на карте","Choose on map")}</button>`;
 // --- карта: вставьте свой ключ Google Maps ---
 const MAPS_KEY="AIzaSyBbzBCMB2aXVpR3zr7AZACrzlmzH-BjmM8";
@@ -126,12 +126,24 @@ let gmap,marker,point,found="";
 const el=id=>document.getElementById(id);
 const note=text=>{el("mapnote").textContent=text};
 window.gm_authFailure=()=>note(t("Карта недоступна: проверьте ключ","Map unavailable: check the key"));
+// из ответов Google выбираем тот, где есть улица и дом
+function pickAddress(list){
+  const get=(r,type)=>r?.address_components.find(c=>c.types.includes(type))?.long_name||"";
+  const road=r=>get(r,"route")&&!/unnamed/i.test(get(r,"route"));
+  const best=list.find(r=>road(r)&&get(r,"street_number"))||list.find(road);
+  if(!best){const r=list.find(r=>!r.types.includes("plus_code"))||list[0];
+    return{text:(r?.formatted_address||"").replace(/^[A-Z0-9]{4,8}\+[A-Z0-9]{2,3},?\s*/,""),house:false}}
+  const house=get(best,"street_number");
+  const parts=[get(best,"route"),house&&t("дом ","No. ")+house,get(best,"sublocality")||get(best,"neighborhood"),get(best,"locality")||get(best,"administrative_area_level_1")];
+  return{text:parts.filter(Boolean).join(", "),house:!!house};
+}
 async function setPoint(p){
   point=p; found=""; marker.setPosition(p); gmap.panTo(p);
   note(t("Определяю адрес…","Finding address…"));
   try{const r=await new google.maps.Geocoder().geocode({location:p});
-    if(point!==p)return; found=r.results[0]?.formatted_address||""}catch(e){if(point!==p)return}
-  note(found||t("Адрес не найден, впишите его вручную","Address not found, type it in"));
+    if(point!==p)return; const a=pickAddress(r.results); found=a.text;
+    if(found)return note(a.house?found:found+t(" — номер дома не найден, допишите его в поле адреса"," — no house number, add it in the address field"))}catch(e){if(point!==p)return}
+  note(t("Адрес не найден, впишите его вручную","Address not found, type it in"));
 }
 function initMap(){
   const [lat,lng]=(form.loc||"11.5564,104.9282").split(",").map(Number);
@@ -173,7 +185,7 @@ function cartView(){
     `<div class="row"><span>${t("Предварительная сумма","Estimated total")}</span><b id="total">${money(sum())}</b></div><button class="main" data-step="2">${t("Далее","Next")} →</button>`;
   if(step==2)return dots+`<h2>${t("Доставка и оплата","Delivery & payment")}</h2>${fields()}<h2>${t("Способ оплаты","Payment method")}</h2>${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,n])=>`<label class="row"><span>${n}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<button class="main" data-step="3">${t("Далее","Next")} →</button>${back}`;
   const line=(a,b)=>`<div class="line"><span>${a}</span><span>${b}</span></div>`;
-  return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${KG[p.id]?gr(cart[p.id])+t(" г"," g"):cart[p.id]} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${sum().toFixed(2)}</b>`)}${line("",riel(sum()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${line(t("Адрес","Address"),safe(form.address))}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order">${t("Подтвердить заказ","Confirm order")}</button>${back}`;
+  return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${KG[p.id]?gr(cart[p.id])+t(" г"," g"):cart[p.id]} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${sum().toFixed(2)}</b>`)}${line("",riel(sum()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${line(t("Адрес","Address"),safe(form.address))}${form.note.trim()?line(t("Примечание","Note"),safe(form.note)):""}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order">${t("Подтвердить заказ","Confirm order")}</button>${back}`;
 }
 const fav=load("gp_fav");
 const heart=id=>`<button class="heart${fav[id]?" on":""}" data-fav="${id}" aria-label="${t("Избранное","Favorites")}"><svg viewBox="0 0 24 24"><path d="M12 21S3 14.6 3 8.5C3 5.5 5.3 3.5 8 3.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.7 0 5 2 5 5C21 14.6 12 21 12 21z"/></svg></button>`;

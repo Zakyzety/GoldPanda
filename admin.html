@@ -70,7 +70,7 @@ function drawUsers(){
   more.hidden=true;
   const s=q.value.toLowerCase(),found=users.filter(u=>`${u.name} ${u.phone} ${u.id}`.toLowerCase().includes(s)).sort((a,b)=>b.total-a.total);
   list.innerHTML=`<h3>Клиентов: ${found.length}</h3>`+found.map(u=>`<div class="p"><details style="width:100%"><summary><b>${esc(u.name||"Без имени")}</b> · ${esc(u.phone)} · заказов: ${u.orders.length} · всего $${u.total.toFixed(2)} (по QR $${u.paid.toFixed(2)})</summary>
-  <p>${esc(u.id)}<br>Адрес: ${esc(u.address)}</p>${[...u.orders].reverse().map(o=>`<p>${new Date(o.date).toLocaleString("ru")} · <b>$${o.sum.toFixed(2)}</b> · ${o.cash?"наличные":"QR"}<br>${esc(o.items)} ${String(o.map).startsWith("https://maps.google.com/")?`<a href="${esc(o.map)}" target="_blank">карта</a>`:""}</p>`).join("")}</details></div>`).join("");
+  <p>${esc(u.id)}<br>Адрес: ${esc(u.address)}${u.note?"<br>Примечание: "+esc(u.note):""}</p>${[...u.orders].reverse().map(o=>`<p>${new Date(o.date).toLocaleString("ru")} · <b>$${o.sum.toFixed(2)}</b> · ${o.cash?"наличные":"QR"}<br>${esc(o.items)} ${String(o.map).startsWith("https://maps.google.com/")?`<a href="${esc(o.map)}" target="_blank">карта</a>`:""}</p>`).join("")}</details></div>`).join("");
 }
 function draw(){
   if(tab=="u")return drawUsers();
