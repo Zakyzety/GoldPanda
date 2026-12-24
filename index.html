@@ -57,6 +57,7 @@ header img,header b{cursor:pointer}
 .zoom .items .price{flex-direction:row;align-items:baseline;gap:8px}.zoom .items .price b{font-size:22px}.zoom .items .price span{font-size:14px}
 .zoom .items input.f,.zoom .items select.f{font-size:16px;padding:12px}.zoom .items small{font-size:13px}
 .block{text-align:left;margin:4px 0;overflow-wrap:anywhere}.block span{display:block}.block span:last-child{padding-left:12px}
+.time{display:flex;align-items:center;gap:6px;margin-top:8px}.time select.f{width:74px;height:42px;margin:0;padding:6px}.time b{margin-left:auto;font-size:16px;white-space:nowrap}input[data-when=date]{cursor:pointer}select.f,input[type=date].f{background:#fff;color:#222;height:50px}#whenerr{color:#e02424;font-weight:700;margin-top:6px}
 </style></head><body>
 <header><img src="images/menu/logo.jpg" alt=""><b>GoldPanda</b><button id="lang"></button></header><input id="q"><main id="app"></main><nav id="nav"></nav>
 <div id="mapbox" hidden><div id="gmap"></div><p id="mapnote"></p><button class="main" id="mapok"></button><button class="back" id="mapme"></button><button class="back" id="mapx"></button></div>
@@ -201,6 +202,22 @@ function delivery(){
 }
 const feeText=d=>!form.loc?t("укажите точку на карте","choose a point on the map"):d.riel===undefined?t("считаем…","calculating…"):d.riel===null?t("уточним по телефону","we will confirm by phone"):d.riel===0?t("бесплатно","free"):`$${(d.riel/RATE).toFixed(2)} · ${d.riel.toLocaleString("ru-RU")} ៛`;
 const grand=()=>Math.round((sum()+(delivery().riel||0)/RATE)*100)/100;
+// --- дата и время доставки (всегда по времени магазина, UTC+7) ---
+const when={date:"",h:"",m:"",note:""};
+const MIN_AHEAD=40; // минут до доставки, не меньше
+const two=n=>String(n).padStart(2,"0");
+function whenError(){
+  if(!when.date||when.h===""||when.m==="")return t("Выберите дату и время доставки","Choose delivery date and time");
+  return Date.parse(`${when.date}T${when.h}:${when.m}:00+07:00`)-Date.now()<MIN_AHEAD*60000?t("Мало времени до доставки","Not enough time before delivery"):"";
+}
+const whenText=()=>`${when.date.split("-").reverse().join(".")} ${when.h}:${when.m}`;
+const whenResult=()=>when.date&&when.h!==""&&when.m!==""?whenText():"—";
+function whenFields(){
+  const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const pick=(k,label,list)=>`<select class="f" data-when="${k}" aria-label="${label}"><option value="">${label}</option>${list.map(v=>`<option ${when[k]===v?"selected":""}>${v}</option>`).join("")}</select>`;
+  return `<h2>${t("Выберите дату и время доставки","Choose delivery date and time")}</h2><input class="f" type="date" data-when="date" min="${today}" value="${when.date}"><div class="time">${pick("h",t("Час","Hour"),Array.from({length:24},(_,i)=>two(i)))}${pick("m",t("Мин","Min"),["00","30"])}<b id="whenres">${whenResult()}</b></div><p id="whenerr"></p><input class="f" data-when="note" maxlength="200" placeholder="${t("Примечание по времени доставки (необязательно)","Delivery time notes (optional)")}" value="${safe(when.note).replace(/"/g,"&quot;")}">`;
+}
+function showWhenError(){const e=document.getElementById("whenerr");if(e){e.textContent=whenError();e.scrollIntoView({block:"center"})}}
 function cartView(){
   const l=P.filter(p=>cart[p.id]);
   if(!l.length){step=1;return `<h2>${t("Корзина","Cart")}</h2><p>${t("Корзина пуста. Добавьте товары из каталога.","Your cart is empty. Add products from the catalog.")}</p>`}
@@ -208,10 +225,10 @@ function cartView(){
   const back=`<button class="back" data-step="${step-1}">← ${t("Назад","Back")}</button>`;
   if(step==1)return dots+`<h2>${t("Корзина","Cart")}</h2><button class="clear" data-clear="1">🗑 ${t("Очистить корзину","Clear cart")}</button>`+l.map(p=>`<div class="row"><span>${p[lang]}<br><b id="s-${p.id}">$${(p.price*cart[p.id]).toFixed(2)}</b></span><span>${KG[p.id]?`${field(p.id,"kg row-kg")} ${t("г","g")} <button data-del="${p.id}">×</button><br><small id="h-${p.id}">${limits(p.id)}</small>`:`<button data-sub="${p.id}">−</button> ${cart[p.id]} <button data-add="${p.id}">+</button>`}</span></div>`).join("")+
     `<div class="row"><span>${t("Предварительная сумма","Estimated total")}</span><b id="total">${money(sum())}</b></div><button class="main" data-step="2">${t("Далее","Next")} →</button>`;
-  if(step==2)return dots+`<h2>${t("Доставка и оплата","Delivery & payment")}</h2>${fields()}<h2>${t("Способ оплаты","Payment method")}</h2>${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,n])=>`<label class="row"><span>${n}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<div class="row"><span>${t("Доставка","Delivery")}</span><b>${feeText(delivery())}</b></div><button class="main" data-step="3">${t("Далее","Next")} →</button>${back}`;
+  if(step==2)return dots+`<h2>${t("Доставка и оплата","Delivery & payment")}</h2>${fields()}${whenFields()}<h2>${t("Способ оплаты","Payment method")}</h2>${[["qr",t("Оплата по QR","Pay by QR")],["cash",t("Наличные","Cash")]].map(([v,n])=>`<label class="row"><span>${n}</span><input type="radio" name="pay" value="${v}" ${pay==v?"checked":""}></label>`).join("")}<div class="row"><span>${t("Доставка","Delivery")}</span><b>${feeText(delivery())}</b></div><button class="main" data-step="3">${t("Далее","Next")} →</button>${back}`;
   const line=(a,b)=>`<div class="line"><span>${a}</span><span>${b}</span></div>`;
   const block=(a,b)=>`<div class="block"><span>${a}</span><span>${b}</span></div>`; // подпись сверху, текст ниже
-  return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${KG[p.id]?gr(cart[p.id])+t(" г"," g"):cart[p.id]} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(t("Доставка","Delivery"),feeText(delivery()))}${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${grand().toFixed(2)}</b>`)}${line("",riel(grand()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${block(t("Адрес","Address"),safe(form.address))}${form.note.trim()?block(t("Примечание","Note"),safe(form.note)):""}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order" ${delivery().riel===undefined?"disabled":""}>${t("Подтвердить заказ","Confirm order")}</button>${back}`;
+  return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${KG[p.id]?gr(cart[p.id])+t(" г"," g"):cart[p.id]} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(t("Доставка","Delivery"),feeText(delivery()))}${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${grand().toFixed(2)}</b>`)}${line("",riel(grand()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${block(t("Адрес","Address"),safe(form.address))}${block(t("Доставить","Deliver at"),whenText())}${when.note.trim()?block(t("По времени","Time notes"),safe(when.note)):""}${form.note.trim()?block(t("Примечание","Note"),safe(form.note)):""}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order" ${delivery().riel===undefined?"disabled":""}>${t("Подтвердить заказ","Confirm order")}</button>${back}`;
 }
 const fav=load("gp_fav");
 const heart=id=>`<button class="heart${fav[id]?" on":""}" data-fav="${id}" aria-label="${t("Избранное","Favorites")}"><svg viewBox="0 0 24 24"><path d="M12 21S3 14.6 3 8.5C3 5.5 5.3 3.5 8 3.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.7 0 5 2 5 5C21 14.6 12 21 12 21z"/></svg></button>`;
@@ -265,10 +282,12 @@ function draw(){
   track();
 }
 q.oninput=draw;
+document.onkeydown=e=>{if(e.target.dataset?.when=="date"&&e.key!="Tab")e.preventDefault()}; // дату не печатают вручную
 // вес, изменённый прямо в корзине
 document.oninput=e=>{const i=e.target,id=i.dataset?.w;
   if(i.dataset?.f){form[i.dataset.f]=i.value;return}
   if(i.name=="pay"){pay=i.value;return}
+  if(i.dataset?.when){when[i.dataset.when]=i.value;document.getElementById("whenres").textContent=whenResult();document.getElementById("whenerr").textContent=when.date&&when.h!==""&&when.m!==""?whenError():"";return}
   if(!id||!i.classList.contains("row-kg"))return;
   const v=num(i.value),ok=fits(id,v); document.getElementById("h-"+id).style.color=ok?"":"#e02424";
   if(!ok)return; cart[id]=v; store("gp_cart",cart); const c=P.find(p=>p.id==id).price*v;
@@ -276,6 +295,7 @@ document.oninput=e=>{const i=e.target,id=i.dataset?.w;
   document.getElementById("total").textContent=money(sum())};
 document.onclick=e=>{
   if(e.target.closest("header img, header b")){view="home";cat=null;step=1;zoom=null;q.value="";draw();scrollTo(0,0);return}
+  if(e.target.dataset?.when=="date"){try{e.target.showPicker()}catch(_){}return} // сразу календарь
   const b=e.target.closest("button");
   if(zoom&&(b?.dataset.close||e.target.classList.contains("zoom"))){zoom=null;draw();scrollTo(0,zoomY);return}
   const card=e.target.closest(".card");
@@ -288,6 +308,7 @@ document.onclick=e=>{
       if(step==2){const empty=["name","phone","address"].filter(f=>!form[f].trim());
         if(empty.length){empty.forEach(f=>document.querySelector(`[data-f="${f}"]`).style.borderColor="#e02424");return}
         if(!form.loc){const m=document.getElementById("map");m.style.color="#e02424";m.textContent=t("📍 Обязательно укажите точку на карте","📍 Please choose a point on the map");return}
+        if(whenError())return showWhenError();
         if(fees[form.loc]?.riel===null)delete fees[form.loc]}}
     step=to;draw();scrollTo(0,0);return}
   if(d.pick){const s=b.closest(".card").querySelector("select"),o=[...s.options].find(o=>o.value==s.value&&!o.disabled)||[...s.options].find(o=>!o.disabled);
@@ -305,7 +326,8 @@ document.onclick=e=>{
   else if(b.id=="lang"){lang=t("en","ru");document.documentElement.lang=lang}
   else if(b.id=="keep"){store("gp_profile",form);b.textContent=t("Сохранено ✓","Saved ✓");return}
   else if(b.id=="order"){
-    if(tg?.initData!==undefined&&tg.platform!="unknown"){const data=JSON.stringify({lang,cart,pay,...form});store("gp_cart",{});tg.sendData(data)}
+    if(whenError()){step=2;draw();showWhenError();return} // пока смотрели чек, время могло выйти
+    if(tg?.initData!==undefined&&tg.platform!="unknown"){const data=JSON.stringify({lang,cart,pay,...form,date:when.date,time:when.h+":"+when.m,timenote:when.note});store("gp_cart",{});tg.sendData(data)}
     else b.textContent=t("Откройте через Telegram, чтобы заказать","Open in Telegram to order");
     return}
   draw()};
