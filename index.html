@@ -42,6 +42,9 @@ input.kg{text-align:center}input.row-kg{width:70px;padding:8px;font-size:16px;bo
 .zoom>div{margin:auto;width:100%;max-width:420px;background:#fff;color:#222;border-radius:22px;padding:10px}.zoom .items{grid-template-columns:1fr}
 .zoom .card{cursor:default;font-size:18px}.x{display:block;margin-left:auto;font-size:28px;padding:0 10px}.desc{padding:12px;white-space:pre-line;background:#f4f4f2;border-radius:12px}
 .price{display:flex;justify-content:center;align-items:baseline;gap:8px;white-space:nowrap;margin:4px 0}.price b{font-size:18px}.price span{font-size:12px;color:#666}
+.card{position:relative}.card .heart{position:absolute;top:14px;right:14px;z-index:2;width:36px;height:36px;border-radius:50%;background:#fffd;padding:6px}
+.heart svg,.navheart{width:24px;height:24px;fill:none;stroke:#3a2522;stroke-width:2}.heart.on svg{fill:#e02424;stroke:#e02424}.navheart{vertical-align:middle}
+nav button{padding:8px 9px}
 </style></head><body>
 <header><img src="images/menu/logo.jpg" alt=""><b>GoldPanda</b></header><input id="q"><main id="app"></main><nav id="nav"></nav>
 <div id="mapbox" hidden><div id="gmap"></div><p id="mapnote"></p><button class="main" id="mapok"></button><button class="back" id="mapme"></button><button class="back" id="mapx"></button></div>
@@ -64,8 +67,8 @@ const riel=usd=>Math.round(usd*RATE).toLocaleString('ru-RU')+' ៛';
 const FLAG={ru:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0039a6" d="M0 6.7h30v13.3H0z"/><path fill="#d52b1e" d="M0 13.3h30V20H0z"/></svg>',en:'<svg viewBox="0 0 30 20" width="30" height="20" style="vertical-align:middle;border-radius:3px;border:1px solid #ccc"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6.6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/></svg>'};
 const sum=()=>P.reduce((s,p)=>s+p.price*(cart[p.id]||0),0);
 const soldOut=id=>STOCK[id]<=0||(KG[id]&&STOCK[id]<KG[id][0]);
-const cards=all=>{const l=all.filter(p=>!p.part);return l.length?`<div class="items">${l.map(p=>p.parts?pickCard(p):`<div class="card" data-zoom="${p.id}"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><div class="price"><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><span>${riel(p.price)}</span></div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`};
-const pickCard=p=>`<div class="card" data-zoom="${p.id}"><div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><select class="f">${p.parts.map(x=>`<option value="${x.id}" ${cart[x.id]?"disabled":""}>${x.w} ${t("кг","kg")} · $${x.price.toFixed(2)} · ${riel(x.price)}${cart[x.id]?" ✓":""}</option>`).join("")}</select><button class="main" data-pick="1">${t("Добавить","Add")}</button></div>`;
+const cards=all=>{const l=all.filter(p=>!p.part);return l.length?`<div class="items">${l.map(p=>p.parts?pickCard(p):`<div class="card" data-zoom="${p.id}">${heart(p.id)}<div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div><div class="price"><b>$${p.price.toFixed(2)}${KG[p.id]?t(" / кг"," / kg"):""}</b><span>${riel(p.price)}</span></div>${soldOut(p.id)?`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`:KG[p.id]?`${field(p.id,"f kg")}<small id="h-${p.id}">${limits(p.id)}</small><button class="main" data-kg="${p.id}">${cart[p.id]?t("Изменить вес","Update weight"):t("Добавить","Add")}</button>`:`<button class="main" data-add="${p.id}">${cart[p.id]?t("В корзине: ","In cart: ")+cart[p.id]:t("Добавить","Add")}</button>`}</div>`).join("")}</div>`:`<p>${t("Ничего не найдено","Nothing found")}</p>`};
+const pickCard=p=>`<div class="card" data-zoom="${p.id}">${heart(p.id)}<div class="pic">${p.e}<img src="images/products/${p.cat}/${p.id}.jpg" alt="" onerror="this.remove()"></div><div>${p[lang]}</div>${p.parts.length?`<select class="f">${p.parts.map(x=>`<option value="${x.id}" ${cart[x.id]?"disabled":""}>${x.w} ${t("кг","kg")} · $${x.price.toFixed(2)} · ${riel(x.price)}${cart[x.id]?" ✓":""}</option>`).join("")}</select><button class="main" data-pick="1">${t("Добавить","Add")}</button>`:`<p class="main" style="opacity:.5">${t("Нет в наличии","Sold out")}</p>`}</div>`;
 const cats=()=>`<div class="cats">${C.map(c=>`<button data-cat="${c[0]}"><div class="pic">${c[1]}<img src="images/categories/${c[0]}.jpg" alt="" onerror="this.remove()"></div>${t(c[2],c[3])}</button>`).join("")}</div>`;
 const STOCK={};
 let zoom=null,zoomY=0;
@@ -84,10 +87,10 @@ fetch("products.json?"+Date.now()).then(r=>r.json()).then(db=>{
   P.length=0; for(const k in KG)delete KG[k];
   for(const [id,p] of Object.entries(db)){
     if(p.uw){ // товар с неопределённым весом: каждый кусок отдельно
-      const items=p.items||[]; if(!items.length)continue;
+      const items=p.items||[];
       const base={cats:p.cats||[],cat:p.cat,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒",d_ru:p.desc_ru,d_en:p.desc_en};
       const parts=items.map(x=>({id:id+"~"+x.id,part:true,w:x.w,price:x.price,e:base.e,ru:`${p.ru}, ${x.w} кг`,en:`${p.en}, ${x.w} kg`}));
-      P.push({...base,id,ru:p.ru,en:p.en,price:Math.min(...items.map(x=>x.price)),parts});
+      P.push({...base,id,ru:p.ru,en:p.en,price:items.length?Math.min(...items.map(x=>x.price)):0,parts});
       P.push(...parts); parts.forEach(x=>STOCK[x.id]=1); continue}
     P.push({id,d_ru:p.desc_ru,d_en:p.desc_en,cats:p.cats||[],cat:p.cat,ru:p.ru,en:p.en,price:p.price,e:(C.find(c=>c[0]==p.cat)||[])[1]||"🛒"});
     STOCK[id]=p.stock; if(p.kg)KG[id]=p.kg}
@@ -157,6 +160,8 @@ function cartView(){
   const line=(a,b)=>`<div class="line"><span>${a}</span><span>${b}</span></div>`;
   return dots+`<div class="check"><h3>🐼 GoldPanda</h3><p>${new Date().toLocaleDateString(lang)}</p><hr>${l.map(p=>line(`${p[lang]}<br><small>${cart[p.id]}${KG[p.id]?t(" кг"," kg"):""} × $${p.price.toFixed(2)}</small>`,"$"+(p.price*cart[p.id]).toFixed(2))).join("")}<hr>${line(`<b>${t("ИТОГО","TOTAL")}</b>`,`<b>$${sum().toFixed(2)}</b>`)}${line("",riel(sum()))}<hr>${line(t("Имя","Name"),safe(form.name))}${line(t("Телефон","Phone"),safe(form.phone))}${line(t("Адрес","Address"),safe(form.address))}${line(t("Оплата","Payment"),pay=="qr"?"QR":t("Наличные","Cash"))}<hr><p>${t("Спасибо за покупку!","Thank you!")}</p></div><button class="main" id="order">${t("Подтвердить заказ","Confirm order")}</button>${back}`;
 }
+const fav=load("gp_fav");
+const heart=id=>`<button class="heart${fav[id]?" on":""}" data-fav="${id}" aria-label="${t("Избранное","Favorites")}"><svg viewBox="0 0 24 24"><path d="M12 21S3 14.6 3 8.5C3 5.5 5.3 3.5 8 3.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.7 0 5 2 5 5C21 14.6 12 21 12 21z"/></svg></button>`;
 function draw(){
   if(loaded)for(const k in cart){if(cart[k]>STOCK[k])cart[k]=STOCK[k]; if(cart[k]<=0||!P.some(p=>p.id==k))delete cart[k]}
   const s=q.value.trim().toLowerCase(); q.placeholder=t("🔍 Поиск продуктов…","🔍 Search products…");
@@ -164,6 +169,7 @@ function draw(){
   if(s) h=cards(P.filter(p=>p[lang].toLowerCase().includes(s)));
   else if(view=="home") h=`<div class="banner"><img src="images/menu/banner.jpg" alt="GoldPanda"></div><h2>${t("Покупки по категориям","Shop by category")}</h2>${cats()}`;
   else if(view=="catalog"){const c=C.find(c=>c[0]==cat); h=c?`<h2>${t(c[2],c[3])}</h2>${cards(P.filter(p=>p.cat==cat||(p.cats||[]).includes(cat)))}`:`<h2>${t("Все товары","All products")}</h2>${cards(P)}`}
+  else if(view=="fav"){const l=P.filter(p=>fav[p.id]); h=`<h2>${t("Избранное","Favorites")}</h2>`+(l.length?cards(l):`<p>${t("Нажмите на сердечко у товара, чтобы добавить его сюда.","Tap the heart on a product to save it here.")}</p>`)}
   else if(view=="profile") h=profile();
   else h=cartView();
   const z=zoom&&P.find(p=>p.id==zoom);
@@ -171,7 +177,7 @@ function draw(){
   app.innerHTML=h;
   store("gp_cart",cart);
   const n=Object.entries(cart).reduce((a,[k,v])=>a+(KG[k]?1:v),0);
-  nav.innerHTML=[["home","🏠"],["catalog","🗂️"],["cart","🛒"+(n?`<sup class="badge">${n}</sup>`:"")],["profile","👤"]].map(([v,i])=>`<button data-view="${v}" class="${view==v?"on":""}">${i}</button>`).join("")+`<button id="lang"><span class="${lang=="ru"?"sel":""}">${FLAG.ru}</span> / <span class="${lang=="en"?"sel":""}">${FLAG.en}</span></button>`;
+  nav.innerHTML=[["home","🏠"],["catalog","🗂️"],["cart","🛒"+(n?`<sup class="badge">${n}</sup>`:"")],["fav",`<svg class="navheart" viewBox="0 0 24 24"><path d="M12 21S3 14.6 3 8.5C3 5.5 5.3 3.5 8 3.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.7 0 5 2 5 5C21 14.6 12 21 12 21z"/></svg>`],["profile","👤"]].map(([v,i])=>`<button data-view="${v}" class="${view==v?"on":""}">${i}</button>`).join("")+`<button id="lang"><span class="${lang=="ru"?"sel":""}">${FLAG.ru}</span> / <span class="${lang=="en"?"sel":""}">${FLAG.en}</span></button>`;
 }
 q.oninput=draw;
 // вес, изменённый прямо в корзине
@@ -198,6 +204,7 @@ document.onclick=e=>{
     step=to;draw();scrollTo(0,0);return}
   if(d.pick){const s=b.closest(".card").querySelector("select"),o=[...s.options].find(o=>o.value==s.value&&!o.disabled)||[...s.options].find(o=>!o.disabled);
     if(o)cart[o.value]=1;draw();return}
+  if(d.fav){if(fav[d.fav])delete fav[d.fav];else fav[d.fav]=1;store("gp_fav",fav);draw();return}
   if(d.cat){view="catalog";cat=d.cat}
   else if(d.view){step=1;view=d.view;cat=null;q.value=""}
   else if(d.add)cart[d.add]=(cart[d.add]||0)+1;
