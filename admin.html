@@ -11,6 +11,7 @@ button{background:#3a2522;color:#fff;cursor:pointer}
 label{font-size:12px;color:#666;display:flex;flex-direction:column}
 .n{width:85px}.p img,.ph{width:60px;height:60px;border-radius:10px;border:2px solid #3a2522;object-fit:cover;background:#eee;display:block;cursor:pointer}
 #msg{font-weight:700}[hidden]{display:none!important}
+.group{display:block;width:100%;text-align:left;margin-bottom:8px;padding:12px;font-weight:700}
 </style></head><body>
 <h2>🐼 GoldPanda — админка</h2>
 <div id="login" class="bar"><input id="token" type="password" placeholder="Токен GitHub" size="40"><button id="enter">Войти</button></div>
@@ -54,6 +55,7 @@ function drawCats(){
   ${["ru","en","e"].map((f,n)=>`<label>${["Название","English","Значок"][n]}<input ${f=="e"?'class="n"':""} data-c="${i}" data-f="${f}" value="${esc(c[f])}"></label>`).join("")}
   <button data-move="${i}" data-by="-1">↑</button><button data-move="${i}" data-by="1">↓</button><button data-cdel="${i}">Удалить</button></div>`).join("");
 }
+const open_=new Set();
 function draw(){
   if(tab=="c")return drawCats();
   const s=q.value.toLowerCase();
@@ -61,8 +63,9 @@ function draw(){
   const order=id=>C.findIndex(c=>c.id==db[id].cat);
   if(!cat.value)ids.sort((x,y)=>order(x)-order(y));
   let last;
-  list.innerHTML=ids.slice(0,limit).map(id=>{const p=db[id],kg=p.kg||["",""];
-    const g=cat.value||p.cat,head=g!==last?`<h3>${esc(CATS[g]||"Без категории")}</h3>`:"";last=g;
+  list.innerHTML=ids.map(id=>{const p=db[id],kg=p.kg||["",""];
+    const g=cat.value||p.cat,shown=s||cat.value||open_.has(g),head=g!==last?`<button class="group" data-group="${g}">${shown?"▾":"▸"} ${esc(CATS[g]||"Без категории")} (${ids.filter(i=>(cat.value||db[i].cat)==g).length})</button>`:"";last=g;
+    if(!shown)return head;
     return head+`<div class="p"><label title="Сменить фото"><img class="ph" src="${photos[id]||`images/products/${p.cat}/${id}.jpg`}" alt="фото"><input type="file" accept="image/*" data-photo="${id}" hidden></label>
     ${input(id,"ru","Название",p.ru)}${input(id,"en","English",p.en)}${input(id,"price","Цена $",p.price,"n")}${input(id,"stock","Остаток",p.stock,"n")}
     ${input(id,"min","Мин. кг",kg[0],"n")}${input(id,"max","Макс. кг",kg[1],"n")}
@@ -72,7 +75,7 @@ function draw(){
     <label>Описание<textarea data-id="${id}" data-f="desc_ru" rows="2" cols="30">${esc(p.desc_ru)}</textarea></label>
     <label>Description<textarea data-id="${id}" data-f="desc_en" rows="2" cols="30">${esc(p.desc_en)}</textarea></label>
     <button data-del="${id}">Удалить</button></div>`}).join("");
-  more.hidden=ids.length<=limit;
+  more.hidden=true;
 }
 const num=v=>parseFloat(String(v).replace(",","."));
 document.addEventListener("change",async e=>{
@@ -104,9 +107,11 @@ more.onclick=()=>{limit+=50;draw()};
 const setTab=v=>{tab=v;add.textContent=v=="c"?"+ Новая категория":"+ Новый товар";q.hidden=cat.hidden=v=="c";draw()};
 tabp.onclick=()=>setTab("p");tabc.onclick=()=>setTab("c");
 add.onclick=()=>{if(tab=="c"){C.push({id:"c"+Date.now(),ru:"",en:"",e:"🛒"});catsDirty=true;fillCats();draw();return}
-  const id="p"+Date.now(),p={cat:cat.value||C[0].id,ru:"",en:"",price:0,stock:0,kg:null};
+  const id="p"+Date.now(),p={cat:cat.value||C[0].id,ru:"",en:"",price:0,stock:0,kg:null};open_.add(p.cat);
   db[id]={...p,isNew:true};edits[id]={...p};q.value="";draw()};
-list.onclick=e=>{const {move,by,cdel}=e.target.dataset;
+list.onclick=e=>{const {group}=e.target.dataset;
+  if(group!==undefined){open_.has(group)?open_.delete(group):open_.add(group);draw();return}
+  const {move,by,cdel}=e.target.dataset;
   if(move!==undefined){const i=+move,j=i+ +by;if(C[j]){[C[i],C[j]]=[C[j],C[i]];catsDirty=true;fillCats();draw()}return}
   if(cdel!==undefined){const id=C[cdel].id;
     if(C.length<2||Object.values(db).some(p=>p.cat==id)){msg.textContent="В категории есть товары. Сначала удалите их.";return}
